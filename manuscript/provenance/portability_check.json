@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "description": "Copied manuscript compiled and validated outside the original workspace after regenerating assets.",
+  "commands": [
+    {
+      "command": [
+        "rebuild_assets.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "build_references.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "tectonic",
+        "--only-cached",
+        "--untrusted",
+        "--keep-logs",
+        "draft_revised.tex"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "validate_manuscript.py"
+      ],
+      "exit_code": 0
+    }
+  ]
+}

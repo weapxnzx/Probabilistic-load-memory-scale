@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-08",
+  "status": "passed",
+  "scope": "Editorial and rendered-numerical consistency; no model retraining or operational validation.",
+  "rendered_probabilistic_rows": 14,
+  "rendered_probabilistic_fields_checked": 98,
+  "rendered_memory_rows": 3,
+  "main_sections": 6,
+  "main_subsections": 12,
+  "main_figures": 3,
+  "main_tables": 4,
+  "appendix_tables": 2,
+  "doi_records_verified": 10,
+  "tex_diagnostics": [],
+  "visual_review": "All pages rendered; figures and numerical tables inspected.",
+  "input_draft_sha256": "54683ac01fb753c0dd3601fc9ad4c372b7cdec7e4fa1f5a698360ec61f8ca9c2",
+  "pdf_sha256": "da7620db2903f55164526beecaac89880e8efbea80d0c86135cd28b752a063f4",
+  "sources": {
+    "data/memory_by_cut.csv": "0ad30920769a6efedecc0ae3f980fd589b250ddd3ae3866d42e9822b36d381a7",
+    "data/paired_intervals.csv": "25193f6b18694c4ca1650c8ad95e7fd35f6a38559cc2786836180ef8d866969b",
+    "data/partitions.csv": "7b21f3445b5672c41e5c96742a78e757dab3fe6f88215aea6e776c7d286645d1",
+    "data/scenario_sensitivity.csv": "bf48ce03e6a6020c01b59f306a71d3421212f0f2d44871c88846ff4467906096",
+    "data/source_delivery_verification.json": "2c3c6bf6ba427efd4f8c6584e9b004406a52e41b956b4d47d2aa6a4390dd8c2c",
+    "data/source_protocol.json": "1beaad82d736b388f69d857bed1d679c563e8c86d682de38787354faf9757984",
+    "data/table1.csv": "9a1c7ff5e88806e51df878b321dc7b1926471da0683e1bfcb9cc919e500dcad6",
+    "data/table3.csv": "bdc55cba2fab12458480915d85bb392ca0ce7363e21d6ca0057f5438a7e8c38a",
+    "data/table4.csv": "88f55353c8f2fe7d5a90d9aa92987b1cc1d53f506b9bfd4ef4ddaa8fb27a1bb8"
+  },
+  "outputs": {
+    "draft_revised.tex": "97236125be55c9403cc8757c4aa8878ec5a20898a7a6b23988fbdd0cd0851ff2",
+    "results_macros.tex": "e1f5cf3a6bae6282f87ef0c1bf5c3f182892b465920b5f633a1efa0a85b15b5f",
+    "references.tex": "cefbaf0b5c17079149fa4a5db9cf2fcf038078a8351c3345b0b4804fcb02bf18",
+    "references.bib": "617897226e0635ce6bff341a33a4c3181fb5b3c01f650a6bb1f4b4ec520d46bc",
+    "figures/figure2_memory.pdf": "4d749e1d692846bd95cc4a75f6089bbe1020b28c984e830faadce0137910ed21",
+    "figures/figure3_confirmation.pdf": "fcb09f7e2ce5d4bafb9aa5a5a414a429433a202a42aa2f856f95a34204356992",
+    "figures/figure1_method.pdf": "152aa20f3fadcc53b9309d9831019c8bd3c0552e18266372904767a199871f85"
+  }
+}

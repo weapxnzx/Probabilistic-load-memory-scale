@@ -1,0 +1,19 @@
+[
+  {
+    "key": "opsd",
+    "url": "https://data.open-power-system-data.org/time_series/",
+    "status": 200,
+    "resolved_url": "https://data.open-power-system-data.org/time_series/"
+  },
+  {
+    "key": "aemo",
+    "url": "https://www.aemo.com.au/energy-systems/electricity/national-electricity-market-nem/data-nem/aggregated-data",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "key": "neso",
+    "url": "https://www.neso.energy/data-portal/historic-demand-data",
+    "status": 200,
+    "resolved_url": "https://www.neso.energy/data-portal/historic-demand-data"
+  }
+]

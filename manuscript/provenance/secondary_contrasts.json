@@ -1,0 +1,18 @@
+{
+  "frozen_utc": "2026-10-24T16:17:37.709110+00:00",
+  "status": "pre-unblinding secondary amendment; original finalists and thresholds unchanged",
+  "reason": "Separate calendar, lagged weather and conditional-scale contributions under the same information sets; test the agreed combination rather than attribute all improvement to calibration. No confirmation score has been read to choose these contrasts.",
+  "models": [
+    "Calendar-Residual-G",
+    "Calendar-Residual-M",
+    "Scale-all-G",
+    "Scale-all-M",
+    "Calendar-Scale-G",
+    "Calendar-Scale-M",
+    "WeatherLag-Scale-G",
+    "WeatherLag-Scale-M"
+  ],
+  "original_selection_sha256": "cf469d2dafa82d69de5418622806ba2782d5345c0ad1f15cb0c908818501106c",
+  "script_sha256": "75afeb4252fb781cbf1a3bfa009feb708bb5564ceabe316e326fb4ef1cdb63f1",
+  "selection_unchanged": true
+}

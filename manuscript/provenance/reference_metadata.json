@@ -1,0 +1,780 @@
+[
+  {
+    "doi": "10.1016/j.ijforecast.2015.11.011",
+    "verified": true,
+    "metadata": {
+      "title": [
+        "Probabilistic electric load forecasting: A tutorial review"
+      ],
+      "author": [
+        {
+          "given": "Tao",
+          "family": "Hong",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Shu",
+          "family": "Fan",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "International Journal of Forecasting"
+      ],
+      "volume": "32",
+      "issue": "3",
+      "page": "914-938",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2016,
+            7
+          ]
+        ]
+      },
+      "published-print": {
+        "date-parts": [
+          [
+            2016,
+            7
+          ]
+        ]
+      },
+      "published-online": null,
+      "URL": "https://doi.org/10.1016/j.ijforecast.2015.11.011",
+      "link": [
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0169207015001508?httpAccept=text/xml",
+          "content-type": "text/xml",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        },
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0169207015001508?httpAccept=text/plain",
+          "content-type": "text/plain",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1198/016214506000001437",
+    "verified": true,
+    "registry": "Crossref",
+    "metadata": {
+      "title": [
+        "Strictly Proper Scoring Rules, Prediction, and Estimation"
+      ],
+      "author": [
+        {
+          "given": "Tilmann",
+          "family": "Gneiting",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Adrian E",
+          "family": "Raftery",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Journal of the American Statistical Association"
+      ],
+      "volume": "102",
+      "issue": "477",
+      "page": "359-378",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2007,
+            3
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1198/016214506000001437",
+      "link": [
+        {
+          "URL": "http://www.tandfonline.com/doi/pdf/10.1198/016214506000001437",
+          "content-type": "unspecified",
+          "content-version": "vor",
+          "intended-application": "similarity-checking"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.2307/1913643",
+    "verified": true,
+    "metadata": {
+      "title": [
+        "Regression Quantiles"
+      ],
+      "author": [
+        {
+          "given": "Roger",
+          "family": "Koenker",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "suffix": "join(' '",
+          "given": "Gilbert",
+          "family": "Bassett",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Econometrica"
+      ],
+      "volume": "46",
+      "issue": "1",
+      "page": "33",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            1978,
+            1
+          ]
+        ]
+      },
+      "published-print": {
+        "date-parts": [
+          [
+            1978,
+            1
+          ]
+        ]
+      },
+      "published-online": null,
+      "URL": "https://doi.org/10.2307/1913643",
+      "link": null
+    }
+  },
+  {
+    "doi": "10.1175/MWR-D-14-00269.1",
+    "verified": true,
+    "metadata": {
+      "title": [
+        "Variogram-Based Proper Scoring Rules for Probabilistic Forecasts of Multivariate Quantities*"
+      ],
+      "author": [
+        {
+          "given": "Michael",
+          "family": "Scheuerer",
+          "sequence": "first",
+          "affiliation": [
+            {
+              "name": "NOAA/Earth System Research Laboratory, Boulder, Colorado"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Thomas M.",
+          "family": "Hamill",
+          "sequence": "first",
+          "affiliation": [
+            {
+              "name": "NOAA/Earth System Research Laboratory, Boulder, Colorado"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Monthly Weather Review"
+      ],
+      "volume": "143",
+      "issue": "4",
+      "page": "1321-1334",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2015,
+            3,
+            31
+          ]
+        ]
+      },
+      "published-print": {
+        "date-parts": [
+          [
+            2015,
+            4,
+            1
+          ]
+        ]
+      },
+      "published-online": {
+        "date-parts": [
+          [
+            2015,
+            3,
+            31
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1175/mwr-d-14-00269.1",
+      "link": [
+        {
+          "URL": "http://journals.ametsoc.org/mwr/article-pdf/143/4/1321/4352176/mwr-d-14-00269_1.pdf",
+          "content-type": "application/pdf",
+          "content-version": "vor",
+          "intended-application": "syndication"
+        },
+        {
+          "URL": "http://journals.ametsoc.org/mwr/article-pdf/143/4/1321/4352176/mwr-d-14-00269_1.pdf",
+          "content-type": "unspecified",
+          "content-version": "vor",
+          "intended-application": "similarity-checking"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1214/13-STS443",
+    "verified": true,
+    "registry": "Crossref",
+    "metadata": {
+      "title": [
+        "Uncertainty Quantification in Complex Simulation Models Using Ensemble Copula Coupling"
+      ],
+      "author": [
+        {
+          "given": "Roman",
+          "family": "Schefzik",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Thordis L.",
+          "family": "Thorarinsdottir",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Tilmann",
+          "family": "Gneiting",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Statistical Science"
+      ],
+      "volume": "28",
+      "issue": "4",
+      "page": "616-640",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2013,
+            11,
+            1
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1214/13-sts443",
+      "link": [
+        {
+          "URL": "http://projecteuclid.org/download/pdfview_1/euclid.ss/1386078881",
+          "content-type": "unspecified",
+          "content-version": "vor",
+          "intended-application": "similarity-checking"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1109/ACCESS.2020.2965320",
+    "verified": true,
+    "metadata": {
+      "title": [
+        "Non-Gaussian Residual Based Short Term Load Forecast Adjustment for Distribution Feeders"
+      ],
+      "author": [
+        {
+          "ORCID": "https://orcid.org/0000-0001-7502-8129",
+          "authenticated-orcid": false,
+          "given": "Bruce",
+          "family": "Stephen",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0001-6450-4302",
+          "authenticated-orcid": false,
+          "given": "Rory",
+          "family": "Telford",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0003-1978-993X",
+          "authenticated-orcid": false,
+          "given": "Stuart",
+          "family": "Galloway",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "IEEE Access"
+      ],
+      "volume": "8",
+      "issue": null,
+      "page": "10731-10741",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2020
+          ]
+        ]
+      },
+      "published-print": {
+        "date-parts": [
+          [
+            2020
+          ]
+        ]
+      },
+      "published-online": null,
+      "URL": "https://doi.org/10.1109/access.2020.2965320",
+      "link": [
+        {
+          "URL": "http://xplorestaging.ieee.org/ielx7/6287639/8948470/08954727.pdf?arnumber=8954727",
+          "content-type": "unspecified",
+          "content-version": "vor",
+          "intended-application": "similarity-checking"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1016/j.apenergy.2021.117465",
+    "verified": true,
+    "registry": "Crossref",
+    "metadata": {
+      "title": [
+        "Day-ahead probabilistic forecasting for French half-hourly electricity loads and quantiles for curve-to-curve regression"
+      ],
+      "author": [
+        {
+          "given": "Xiuqin",
+          "family": "Xu",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0002-2577-7348",
+          "authenticated-orcid": false,
+          "given": "Ying",
+          "family": "Chen",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Yannig",
+          "family": "Goude",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Qiwei",
+          "family": "Yao",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Applied Energy"
+      ],
+      "volume": "301",
+      "issue": null,
+      "page": "117465",
+      "article-number": "117465",
+      "published": {
+        "date-parts": [
+          [
+            2021,
+            11
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1016/j.apenergy.2021.117465",
+      "link": [
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0306261921008539?httpAccept=text/xml",
+          "content-type": "text/xml",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        },
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0306261921008539?httpAccept=text/plain",
+          "content-type": "text/plain",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1098/rsta.2015.0202",
+    "verified": true,
+    "metadata": {
+      "title": [
+        "Principal component analysis: a review and recent developments"
+      ],
+      "author": [
+        {
+          "given": "Ian T.",
+          "family": "Jolliffe",
+          "sequence": "first",
+          "affiliation": [
+            {
+              "name": "College of Engineering, Mathematics and Physical Sciences, University of Exeter, Exeter, UK"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Jorge",
+          "family": "Cadima",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "Secção de Matemática (DCEB), Instituto Superior de Agronomia, Universidade de Lisboa, Tapada da Ajuda, Lisboa 1340-017, Portugal"
+            },
+            {
+              "name": "Centro de Estatística e Aplicações da Universidade de Lisboa (CEAUL), Lisboa, Portugal"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "Philosophical Transactions of the Royal Society A: Mathematical, Physical and Engineering Sciences"
+      ],
+      "volume": "374",
+      "issue": "2065",
+      "page": "20150202",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2016,
+            4,
+            13
+          ]
+        ]
+      },
+      "published-print": {
+        "date-parts": [
+          [
+            2016,
+            4,
+            13
+          ]
+        ]
+      },
+      "published-online": {
+        "date-parts": [
+          [
+            2016,
+            4,
+            13
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1098/rsta.2015.0202",
+      "link": [
+        {
+          "URL": "https://royalsocietypublishing.org/doi/pdf/10.1098/rsta.2015.0202",
+          "content-type": "application/pdf",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        },
+        {
+          "URL": "https://royalsocietypublishing.org/doi/full-xml/10.1098/rsta.2015.0202",
+          "content-type": "application/xml",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        },
+        {
+          "URL": "https://royalsocietypublishing.org/doi/pdf/10.1098/rsta.2015.0202",
+          "content-type": "unspecified",
+          "content-version": "vor",
+          "intended-application": "similarity-checking"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.1016/j.ijforecast.2016.02.001",
+    "verified": true,
+    "registry": "Crossref",
+    "metadata": {
+      "title": [
+        "Probabilistic energy forecasting: Global Energy Forecasting Competition 2014 and beyond"
+      ],
+      "author": [
+        {
+          "given": "Tao",
+          "family": "Hong",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Pierre",
+          "family": "Pinson",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Shu",
+          "family": "Fan",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Hamidreza",
+          "family": "Zareipour",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Alberto",
+          "family": "Troccoli",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Rob J.",
+          "family": "Hyndman",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container-title": [
+        "International Journal of Forecasting"
+      ],
+      "volume": "32",
+      "issue": "3",
+      "page": "896-913",
+      "article-number": null,
+      "published": {
+        "date-parts": [
+          [
+            2016,
+            7
+          ]
+        ]
+      },
+      "URL": "https://doi.org/10.1016/j.ijforecast.2016.02.001",
+      "link": [
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0169207016000133?httpAccept=text/xml",
+          "content-type": "text/xml",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        },
+        {
+          "URL": "https://api.elsevier.com/content/article/PII:S0169207016000133?httpAccept=text/plain",
+          "content-type": "text/plain",
+          "content-version": "vor",
+          "intended-application": "text-mining"
+        }
+      ]
+    }
+  },
+  {
+    "doi": "10.24432/C58C86",
+    "verified": true,
+    "registry": "DataCite",
+    "metadata": {
+      "titles": [
+        {
+          "title": "ElectricityLoadDiagrams20112014"
+        }
+      ],
+      "creators": [
+        {
+          "name": "Trindade, Artur",
+          "nameType": "Personal",
+          "givenName": "Artur",
+          "familyName": "Trindade",
+          "affiliation": [],
+          "nameIdentifiers": []
+        }
+      ],
+      "publicationYear": 2015,
+      "publisher": "UCI Machine Learning Repository",
+      "url": "https://archive.ics.uci.edu/dataset/321",
+      "rightsList": []
+    }
+  }
+]

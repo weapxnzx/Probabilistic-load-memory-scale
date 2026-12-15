@@ -1,0 +1,15 @@
+{
+  "source_files": {
+    "data/memory_by_cut.csv": "0ad30920769a6efedecc0ae3f980fd589b250ddd3ae3866d42e9822b36d381a7",
+    "data/paired_intervals.csv": "25193f6b18694c4ca1650c8ad95e7fd35f6a38559cc2786836180ef8d866969b",
+    "data/partitions.csv": "7b21f3445b5672c41e5c96742a78e757dab3fe6f88215aea6e776c7d286645d1",
+    "data/scenario_sensitivity.csv": "bf48ce03e6a6020c01b59f306a71d3421212f0f2d44871c88846ff4467906096",
+    "data/source_delivery_verification.json": "2c3c6bf6ba427efd4f8c6584e9b004406a52e41b956b4d47d2aa6a4390dd8c2c",
+    "data/source_protocol.json": "1beaad82d736b388f69d857bed1d679c563e8c86d682de38787354faf9757984",
+    "data/table1.csv": "9a1c7ff5e88806e51df878b321dc7b1926471da0683e1bfcb9cc919e500dcad6",
+    "data/table3.csv": "bdc55cba2fab12458480915d85bb392ca0ce7363e21d6ca0057f5438a7e8c38a",
+    "data/table4.csv": "88f55353c8f2fe7d5a90d9aa92987b1cc1d53f506b9bfd4ef4ddaa8fb27a1bb8"
+  },
+  "script_sha256": "b1faa0b418313036bfafeb213c56a4abbf64d044fe6fc12f5e48690108f9232b",
+  "note": "Frozen primary outputs; figures and numerical prose share these CSVs."
+}

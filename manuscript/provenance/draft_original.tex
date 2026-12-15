@@ -1,0 +1,413 @@
+
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,graphicx,longtable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\KL}{D_{\mathrm{KL}}}
+
+\title{El titulo aun no se define}
+\author{Eliseo Sarmiento, David Zaleta, Zaid Soto, Hugo Hernández, Leonardo Rivera, Alin Carsteanu}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+
+\section{Introduction}
+
+Electricity load forecasting supports the scheduling, planning, and reliability assessment of power systems. While point forecasts provide estimates of future demand, they do not characterize the uncertainty associated with unusually high or low consumption. Probabilistic forecasts therefore complement point predictions by representing possible demand outcomes and can be evaluated using proper scoring rules, alongside point accuracy measures such as the root mean squared error (RMSE).
+
+A daily load profile can be represented as a 24-dimensional vector whose hourly components exhibit substantial temporal dependence. Spectral residual calibration approaches, including Spectral Mixed Likelihood Calibration (SMLC), provide a framework for modeling this dependence through orthogonal transformations and mode-wise probability distributions. However, their predictive performance may also depend on the temporal information available to the underlying point predictor and on how variation in forecast-error magnitude is represented. In particular, pooling errors from days with different levels of predictability under a fixed uncertainty scale may obscure the respective contributions of point forecasting, calendar information, and residual distributional modeling.
+
+Motivated by this distinction, the present study evaluates an interpretable probabilistic forecasting framework that separates the point prediction of daily electricity demand from the conditional magnitude of its uncertainty. The framework combines a multi-output Ridge predictor using complete previous-day and previous-week load profiles, an enriched calendar representation, and residual Principal Component Analysis (PCA). A positive daily conditional scale subsequently adjusts the dispersion of the calibrated predictive distribution using information available at the forecast origin, without modifying the underlying point predictor.
+
+The study makes three contributions. First, it quantifies the predictive value of complete daily and weekly temporal-memory representations relative to compact previous-day summaries. Second, it uses a controlled factorial design to assess the individual and combined contributions of calendar enrichment and conditional uncertainty scaling, holding the point predictor fixed in scaling-only comparisons. Third, it evaluates the resulting probabilistic configurations against alternative modal distribution families, a historical load-PCA reference, and hourly quantile regression coupled with Empirical Copula Coupling (QR-ECC). These comparisons are conducted across 37 temporal evaluation periods from multiple electricity systems, examining point accuracy, marginal probabilistic performance, and aspects of joint temporal dependence.
+
+% ============================================================
+
+
+% ============================================================
+\section{Methodology}
+% ============================================================
+
+\subsection{Temporal Memory Representation and Point Predictor}
+
+Let $y_t = (y_{t,1},\ldots,y_{t,24})^\top \in \mathbb{R}^{24}$ denote the daily electricity load curve for day $t$, and let $\mathcal{I}_t$ represent the information available at the forecast origin. The first objective is to estimate the expected daily load profile through a point predictor $f_t = f(x_t) \in \mathbb{R}^{24}$, where $x_t \in \mathbb{R}^p$ is constructed from historical load observations and deterministic calendar variables.
+
+To assess the contribution of temporal memory, we consider three progressively richer input configurations that share the same five original calendar features. These comprise sine and cosine encodings of the day of the week and month, together with a binary weekend indicator. The first configuration, denoted as Original12, combines these five calendar variables with seven summary and sampled-hour features derived from the previous-day load curve. The second configuration, Lag1Full29, replaces these seven features with the complete 24-hour load profile from day $t-1$, resulting in 29 input features. Finally, Full53 incorporates the complete 24-hour profiles from both the previous day ($t-1$) and the corresponding day of the preceding week ($t-7$), yielding 53 features.
+
+Although Full53 captures short-term persistence and weekly recurrence through the two complete lagged load curves, additional calendar information may help represent systematic differences in electricity consumption across days. We therefore extend the original calendar representation while retaining the 48 lagged load observations unchanged, obtaining an enriched design matrix with $p=70$ columns. The 17 additional calendar features include annual and semiannual Fourier terms, seven day-of-week indicators, a linear temporal trend, and holiday-related indicators identifying public holidays on the preceding, current, and following days. All calendar features are defined for the target day $t$ using information available at the forecast origin. For datasets with anonymized geographical information, such as GEFCom, holiday indicators are assigned a neutral value of zero.
+
+The augmented representation also includes duplicate Monday and Friday indicators. Although these features introduce no additional independent information, their duplication can modify the effective regularization under Ridge regression. Their individual contribution is not assessed separately.
+
+For each input configuration, the multivariate point forecast is obtained using multi-output Ridge regression. Let $\tilde{x}_s$ denote the input vector standardized using only the corresponding training data. The fitted coefficients are obtained by solving
+
+
+$$(\hat{\beta}_0,\hat{B}) = \arg\min_{\beta_0 \in \mathbb{R}^{24}, B \in \mathbb{R}^{p \times 24}} \left\{ \sum_{s \in \mathcal{T}_{\mathrm{train}}}
+\left\| y_s-\beta_0-B^\top\tilde{x}_s \right\|_2^2 + \lambda_{\mathrm{point}}\|B\|_F^2 \right\}, $$
+
+where $\|\cdot\|_F$ denotes the Frobenius norm, and the intercept is not penalized. The resulting point forecast is
+$$f_t=\hat{\beta}_0+\hat{B}^\top\tilde{x}_t.$$
+
+The regularization parameter is selected from the grid
+$\lambda_{\mathrm{point}}\in
+\{0.01,0.1,1,10,100,1000\}$
+using strictly chronological cross-validation. Input standardization is fitted separately within each training fold to prevent information leakage.
+
+This construction allows the effects of temporal memory and calendar enrichment to be examined separately while retaining a common linear forecasting framework. 
+
+\subsection{Residual Representation and Distribution Modeling}
+
+Once the point predictor $f_t$ has been fitted, uncertainty across the 24-hour forecasting horizon is modeled through the residual vector $r_t=y_t-f_t\in\mathbb{R}^{24}$. Rather than applying Principal Component Analysis (PCA) directly to the observed load curves, the proposed framework constructs an orthogonal representation of the forecast errors. Let $U\in\mathbb{R}^{24\times24}$ denote a complete orthogonal basis satisfying $U^\top U=I_{24}$. The corresponding modal coordinates are given by $w_t=U^\top r_t$. This representation aims to align the modal axes with the main directions of residual variability while preserving the information contained in the complete error vector.
+
+To prevent the residual covariance structure from being estimated using artificially reduced in-sample errors, the orthogonal basis is learned from out-of-fold (OOF) predictions generated through expanding-prefix temporal validation within the training period. Let $\mathcal{T}_{\mathrm{OOF}}$ denote the training dates with available OOF residuals, and let $\bar r_{\mathrm{OOF}}$ be their sample mean. The residual covariance matrix is estimated as
+
+
+$$\hat{\Sigma}_{\mathrm{res}} =
+\frac{1}{|\mathcal{T}_{\mathrm{OOF}}|}
+\sum_{t\in\mathcal{T}_{\mathrm{OOF}}}
+(r_t-\bar r_{\mathrm{OOF}})
+(r_t-\bar r_{\mathrm{OOF}})^\top
+= U\Lambda U^\top,$$
+
+
+where the columns of $U$ are the orthonormal eigenvectors of the estimated residual covariance matrix, and $\Lambda$ contains the corresponding eigenvalues. Under a Gaussian approximation with independently modeled modal coordinates, diagonalizing the population residual covariance minimizes the expected negative log-likelihood (NLL) among complete orthogonal representations with diagonal Gaussian modal covariance. In the empirical setting, the estimated basis decorrelates the OOF residuals but does not guarantee statistical independence or optimality on future observations. Since the transformation is complete and orthogonal, changing the residual basis alone does not alter the underlying point forecast $f_t$.
+
+Once the residual basis has been estimated, forecast errors from the distribution-calibration block are projected into the modal space. To accommodate the conditional uncertainty scaling introduced in Section~2.3, the standardized modal errors are defined as
+
+
+$$z_{t,j} = \left[ U^\top\frac{y_t-f_t}{s_t} \right]_j, \qquad j=1,\ldots,24,$$
+
+
+where $s_t>0$ denotes the daily uncertainty scale, with $s_t=1$ under fixed-scale calibration. Each modal coordinate is modeled independently through a univariate density $g_j$, estimated from the distribution-calibration observations. Two alternative specifications are considered:
+
+\begin{itemize}
+    \item \textbf{Gaussian calibration:} Each modal coordinate is modeled by a univariate Normal distribution,
+    \[
+    g_j(z)=\mathcal{N}(z;\hat{\mu}_j,\hat{\sigma}_j^2),
+    \]
+    whose parameters are estimated by maximum likelihood.
+
+    \item \textbf{Mixed calibration:} For each mode, a single parametric family is selected by minimizing calibration NLL among Normal, Laplace, and Student-$t$ distributions with four fixed degrees of freedom. This specification allows different modes to adopt different marginal distributional shapes without introducing a weighted mixture of densities.
+\end{itemize}
+
+The resulting joint modal density is approximated by the product $Z_t^{(m)}\sim\prod_{j=1}^{24}g_j,$. Predictive scenarios in the hourly domain are obtained by independently sampling the calibrated modal distributions and applying the inverse orthogonal transformation $Y_t^{(m)}=f_t+s_tUZ_t^{(m)}$, together with the corresponding daily uncertainty scale.
+
+
+The corresponding joint predictive density is evaluated analytically using the change-of-variables expression introduced in Section~2.3. This construction provides a common spectral framework in which the Gaussian and Mixed specifications can be compared while retaining the same point predictor, residual basis, and conditional scale.
+
+\subsection{Conditional Uncertainty Scaling}
+
+Standard probabilistic models typically assume a fixed uncertainty scale. However, combining highly predictable days (characterized by small errors) with highly volatile days (associated with large errors) under a fixed calibration leads to heavy-tailed empirical distributions. This approach systematically underestimates operational risk on challenging days while overestimating it on more stable ones.
+
+To account for this heteroscedasticity without relying exclusively on additional parametric shape flexibility, the proposed framework introduces a positive conditional daily scale $s_t=s(\mathcal{I}_t)>0$. This factor dynamically adjusts the dispersion of the predictive distribution without modifying the underlying point predictor $f_t$, thereby preserving its baseline RMSE. Let $U\in\mathbb{R}^{24\times24}$ denote the orthogonal residual basis, and let $Z_t\in\mathbb{R}^{24}$ be a vector of modal errors with marginal densities $g_j$ fitted on the distribution-calibration block. The random daily load curve and its joint predictive density are defined as
+
+$$Y_t = f_t + s_t\, U Z_t, \qquad q(y \mid \mathcal{I}_t) = s_t^{-24} \prod_{j=1}^{24} g_j\left(\left[\frac{U^\top (y - f_t)}{s_t}\right]_j\right)$$
+
+The factor $s_t^{-24}$ accounts for the change of variables induced by the daily scale, since $U$ is orthogonal and therefore has an absolute determinant of one.
+
+The conditional scale is estimated through regularized regression using out-of-sample residual magnitudes and predictors available at the forecast origin. These include enriched calendar features, discrepancies between previous-day and previous week load profiles, characteristics of the predicted curve $f_t$ (level, dispersion, and ramps), and summaries of previously observed forecast errors. Specifically, a Ridge model is fitted to the logarithm of the daily mean squared residual magnitude, using temporally ordered validation to select its regularization parameter. The predicted log-variance is then transformed into a positive daily scale, normalized relative to its training-period median and bounded to prevent extreme adjustments. Residuals used for fitting the modal distributions are divided by their corresponding daily scales before calibration.
+
+This conditional formulation separates three modeling components: the underlying point forecast, the orthogonal representation and marginal distributions of residual errors, and the time-varying magnitude of uncertainty. It therefore allows us to examine whether improvements in probabilistic forecasting arise from the representation of residual dependence, additional distributional flexibility, or the ability to anticipate day-specific uncertainty. In particular, it provides a controlled setting for assessing whether part of the apparent heavy-tailed behavior under static calibration can be explained by unmodeled variation in daily error scales.
+
+% ============================================================
+\section{Experimental Design}
+% ============================================================
+
+\subsection{Datasets and Evaluation Periods}
+
+The empirical assessment comprises 37 temporal evaluation splits drawn from ten hourly electricity load series across five public data families: Open Power System Data (OPSD), Australian Energy Market Operator (AEMO), National Energy System Operator (NESO), the Global Energy Forecasting Competition (GEFCom2014), and the UCI Electricity Load Diagrams dataset. The OPSD data include six European national electricity systems: Austria (AT), Belgium (BE), Switzerland (CH), the Czech Republic (CZ), Spain (ES), and France (FR). The remaining series comprise regional electricity demand in South Australia (AEMO-SA), national electricity demand in Great Britain (NESO-GB), the GEFCom2014 reference load series, and the UCI-fixed series, constructed from a fixed cohort of 156 consumers. For all series, hourly observations are organized into complete 24-hour daily load curves, retaining only days with valid observations and the required temporal lags.
+
+The evaluation follows a chronological design with non-overlapping training, calibration, and test blocks within each split. An expanding training window is followed by a six-month calibration period and a subsequent held-out test period. This separation prevents the use of future test observations during model fitting and calibration.
+
+The evaluation protocol comprises two complementary stages. The development phase includes 29 temporal splits across all ten series: 18 annual splits for the six OPSD countries (2017--2019), two for AEMO-SA (2019--2020), three for NESO-GB (2023--2025), and three evaluation windows each for GEFCom2014 and UCI-fixed. The corresponding test periods range from 181 to 366 days. These data were used during model development, including the assessment of temporal-memory representations, calendar enrichment, and conditional uncertainty scaling.
+
+The additional confirmation phase comprises eight later evaluation periods across seven series: six OPSD country series evaluated from January to September 2020 and two annual AEMO-SA periods covering 2024 and 2025. These periods were not used as test observations in the original 29 development cuts and provide an additional out-of-period assessment of the selected probabilistic configurations. However, because model development and experimental decisions were informed by previously examined datasets, this stage should be interpreted as a secondary temporal assessment rather than a fully independent prospective validation.
+
+Importantly, the 37 evaluation splits do not represent statistically independent samples. Several splits originate from successive periods within the same series and share portions of their historical training data, while OPSD contributes the largest number of evaluations. Accordingly, performance is summarized using paired comparisons and source-balanced aggregation rather than pooling raw losses across all observations. Table 1 summarizes the data sources, evaluation periods, and temporal coverage of the study.
+
+\begin{table*}[htbp]
+\centering
+\caption{Data sources and temporal coverage of the evaluation splits.}
+\label{tab:evaluation_periods}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lllclllcc}
+\toprule
+\textbf{Phase} & \textbf{Dataset Family} & \textbf{Time Series} & \textbf{Splits} & \textbf{Training Start} & \textbf{Training End} & \textbf{Test Start} & \textbf{Test End} & \textbf{Test Days (Min--Max)} \\
+\midrule
+Development & AEMO & AEMO-SA & 2 & 2017-01-08 & 2019-06-30 & 2019-01-01 & 2020-12-31 & 365 -- 366 \\
+Development & OPSD & AT & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 -- 359 \\
+Development & OPSD & BE & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 -- 359 \\
+Development & OPSD & CH & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 -- 359 \\
+Development & OPSD & CZ & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 356 -- 359 \\
+Development & OPSD & ES & 3 & 2015-01-10 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 -- 359 \\
+Development & OPSD & FR & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 350 -- 356 \\
+Development & GEFCom & GEFCom & 3 & 2005-01-08 & 2010-06-30 & 2009-07-01 & 2011-12-31 & 181 -- 365 \\
+Development & NESO & NESO-GB & 3 & 2019-01-08 & 2024-06-30 & 2023-01-01 & 2025-12-31 & 359 -- 360 \\
+Development & UCI & UCI-fixed & 3 & 2011-01-09 & 2013-06-30 & 2012-07-01 & 2014-12-31 & 181 -- 365 \\
+\midrule
+Confirmation & AEMO & AEMO-SA & 2 & 2017-01-08 & 2024-06-30 & 2024-01-01 & 2025-12-31 & 365 -- 366 \\
+Confirmation & OPSD & AT & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 -- 271 \\
+Confirmation & OPSD & BE & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 -- 271 \\
+Confirmation & OPSD & CH & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 -- 271 \\
+Confirmation & OPSD & CZ & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 -- 271 \\
+Confirmation & OPSD & ES & 1 & 2015-01-10 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 269 -- 269 \\
+Confirmation & OPSD & FR & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 262 -- 262 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+\subsection{Model Comparisons and Controls}
+
+To address the central research questions, the experimental design separates the contribution of temporal memory to point forecasting from the mechanisms used for probabilistic calibration. The models are organized into two evaluation blocks, with controlled comparisons designed to isolate the effects of input representation, calendar enrichment, conditional uncertainty scaling, and distributional flexibility.
+
+\textbf{Block 1: Temporal Memory Representations.}
+
+To quantify the benefits of retaining complete hourly load profiles rather than relying on compact summaries, three point-forecasting configurations are evaluated, all sharing the same five original calendar features:
+
+\begin{itemize}
+    \item \textbf{A12 (Original12, $p=12$):} Compact baseline combining five sampled hourly observations and two statistical summaries from the previous-day load curve with the original calendar features.
+
+    \item \textbf{A29 (Lag1Full29, $p=29$):} Replaces the seven previous-day features with the complete 24-hour load profile from day $t-1$.
+
+    \item \textbf{A53 (Lag1Lag7Full53, $p=53$):} Retains the complete 24-hour load profiles from both the previous day ($t-1$) and the corresponding day of the preceding week ($t-7$).
+\end{itemize}
+
+These configurations allow the contribution of recovering the complete previous-day profile to be distinguished from the additional contribution of weekly temporal memory.
+
+\textbf{Block 2: Probabilistic Variants and Controls.}
+
+Using the Full53 temporal memory representation, a two-factor experimental design is established to isolate the individual and combined contributions of calendar enrichment and conditional uncertainty scaling. The four Gaussian configurations share the same residual-PCA representation and distributional family, differing only in the calendar representation and the treatment of uncertainty scale:
+
+\begin{itemize}
+    \item \textbf{M00 (Baseline Reference):} Full53 predictor with the original calendar representation ($p=53$), residual PCA, a fixed uncertainty scale, and Gaussian calibration.
+
+    \item \textbf{M10 (Calendar Enrichment):} Extends the point predictor to 70 features through the enriched calendar representation while retaining residual PCA, a fixed scale, and Gaussian calibration.
+
+    \item \textbf{M01 (Conditional Scaling):} Retains the original 53-feature predictor and residual PCA but introduces a positive daily conditional scale to adjust the dispersion of the Gaussian predictive distribution.
+
+    \item \textbf{M11 (Proposed Integration):} Combines the 70-feature enriched calendar predictor with residual PCA and daily conditional uncertainty scaling under Gaussian calibration.
+\end{itemize}
+
+The contrasts M00--M10 and M00--M01 assess the isolated contributions of calendar enrichment and conditional scaling, respectively, whereas M10--M11 evaluates the additional contribution of conditional scaling after calendar enrichment. The comparison M00--M11 measures the overall effect of combining both components.
+
+Three additional models provide distributional and external controls:
+
+\begin{itemize}
+    \item \textbf{MX (Mixed Distributional Control):} Retains the 70-feature predictor, residual PCA, and conditional scale of M11, replacing Gaussian modal calibration with mode-wise selection among Normal, Laplace, and Student-$t$ distributions. This comparison assesses whether additional distributional flexibility remains beneficial after accounting for daily uncertainty heterogeneity.
+
+    \item \textbf{Q (Quantile Regression with ECC):} Uses quantile regression combined with Empirical Copula Coupling (QR-ECC) as an external probabilistic benchmark. It receives the same 70 point-predictor features as M11 but does not explicitly incorporate the additional rolling statistics used by the conditional scaling layer. Since Q does not specify an analytical joint predictive density, NLL is not evaluated for this comparator.
+
+    \item \textbf{H (Historical Load-PCA Reference):} Retains the original 53-feature predictor, a fixed uncertainty scale, and Gaussian calibration, but constructs the spectral representation from load-curve PCA rather than residual PCA. This model provides a historical reference for evaluating the overall improvement of M11.
+\end{itemize}
+
+\subsection{Temporal Protocol, Evaluation Metrics, and Uncertainty Assessment}
+
+The proposed forecasting framework is evaluated through a chronological validation protocol, proper scoring rules, and paired statistical comparisons. The assessment addresses three complementary aspects: temporal validation, predictive performance, and statistical uncertainty, allowing the contributions of temporal memory, calendar enrichment, and conditional uncertainty scaling to be examined under consistent evaluation conditions.
+
+\textbf{Temporal Protocol.}
+
+The 37 temporal evaluation splits follow a chronological separation into training, calibration, and held-out test periods (Figure 1 (AGREGAR)). The 29 development cuts were used during model development, including feature selection, the assessment of temporal-memory representations, and hyperparameter selection. The eight additional confirmation cuts provide a subsequent temporal assessment of the selected probabilistic configurations, with methodological decisions fixed before their evaluation. As discussed in Section~3.1, these additional periods do not constitute a fully independent prospective validation.
+
+To prevent the probabilistic layer from relying on artificially reduced in-sample residuals, the residual-PCA representation and conditional-scale model are estimated using out-of-fold (OOF) errors generated through temporally ordered Ridge predictions within the training period. The regularization parameters $\lambda_{\mathrm{point}}$ and $\lambda_{\mathrm{scale}}$ are selected using chronological validation. Modal distributions are subsequently fitted on the distribution-calibration block, while the empirical dependence templates used by QR-ECC are constructed from calibration residuals. Features based on recent forecast errors use strictly lagged 7- and 28-day windows, ensuring that only information available at the forecast origin is used.
+
+\textbf{Evaluation Metrics.}
+
+Forecasting performance is assessed along three complementary dimensions:
+
+\begin{itemize}
+    \item \textbf{Point Forecasting Accuracy.} The Root Mean Squared Error (RMSE) quantifies the accuracy of the underlying point predictor $f_t$, allowing the contribution of temporal-memory representations and calendar enrichment to be assessed independently of probabilistic calibration.
+
+    \item \textbf{Marginal Probabilistic Accuracy.} The Continuous Ranked Probability Score (CRPS), averaged over the 24 forecast hours, serves as the primary evaluation metric. As a strictly proper scoring rule, it evaluates the quality of the predictive marginal distributions, accounting for both calibration and sharpness. Negative Log-Likelihood (NLL), reported in nats per hour, provides a complementary assessment of predictive density quality for models with explicitly defined densities.
+
+    \item \textbf{Joint Probabilistic Coherence.} The Variogram Score of order $p=0.5$ ($\mathrm{VS}_{0.5}$) assesses aspects of the dependence structure across the 24 hourly observations. It penalizes discrepancies between observed and predicted pairwise hourly differences, complementing the marginal assessment provided by CRPS.
+\end{itemize}
+
+\textbf{Uncertainty Assessment and Statistical Controls.}
+
+Gaussian CRPS and variogram-score expectations are evaluated analytically, while the CRPS of quantile regression is obtained through deterministic integration of the interpolated quantile function. NLL is computed directly from the specified predictive densities. Scenario-based evaluation is used where analytical expressions are not employed, primarily for Mixed CRPS and the variogram scores of Mixed and QR-ECC. The primary simulation uses 1,024 daily scenarios with a fixed random seed of 42, accompanied by a numerical sensitivity assessment using alternative simulation settings.
+
+Model contributions are evaluated through paired comparisons within each temporal cut, ensuring that competing configurations are assessed on the same observation dates. Relative percentage changes are reported for CRPS, RMSE, and $\mathrm{VS}_{0.5}$, whereas NLL differences are expressed additively in nats per hour. Differences are consistently defined as candidate minus reference, so negative values indicate an improvement. To account for differences in physical scale and the unequal number of cuts across systems, aggregate results use source-balanced medians, first computing the median across cuts within each series and then taking the median across series, rather than pooling raw losses.
+
+Uncertainty in paired performance differences is quantified using a circular calendar-block bootstrap with 14-day blocks, 1,000 replications, and 95\% confidence intervals. Sensitivity analyses with 7- and 28-day blocks are also considered. A contrast is classified as having a favorable confidence interval when its entire interval lies below zero. These intervals preserve short-range temporal dependence within the resampled evaluation periods but are conditional on the fitted models and do not account for uncertainty arising from the complete model-selection procedure. Accordingly, the reported intervals and aggregate summaries are interpreted descriptively, without assuming statistical independence among temporal cuts or claiming global significance across systems.
+
+
+% ============================================================
+\section{Results}
+% ============================================================
+
+\subsection{Contribution of Full Temporal Memory}
+To assess the contribution of extending temporal memory in the point predictor before introducing probabilistic calibration, we compared three input configurations under the same original calendar specification: the compact 12-feature baseline with sampled hours from the previous day; an intermediate 29-feature representation retaining the complete previous-day load curve; and a full 53-feature representation incorporating the complete load curves from both the previous day and the previous week.
+
+The results in Table 3 allow us to isolate the effects of these two temporal memory extensions across 29 development cuts from 10 load series. Replacing the sampled previous-day hours with the complete 24-hour curve at lag $t-1$ reduces RMSE in 23 of the 29 cuts, with a median reduction of $3.76\%$ across cuts and $2.12\%$ when using source-balanced medians. Adding the complete previous-week curve at lag $t-7$ to the intermediate representation yields a further consistent improvement, reducing RMSE in all 29 cuts, with a median reduction of $3.93\%$ across cuts and $4.28\%$ under source-balanced aggregation. Overall, moving from the compact 12-feature representation to the full 53-feature temporal memory reduces RMSE in 28 of the 29 cuts, with a median reduction of $9.00\%$ across cuts and $7.82\%$ under source-balanced aggregation.
+
+These results indicate that the predictive gains of the 53-feature representation do not arise solely from a denser representation of the previous day. Rather, they also depend substantially on capturing the complete load profile from the preceding weekly cycle. This finding supports the adoption of the 53-feature predictor as the temporal-memory baseline for the subsequent probabilistic models.
+
+\subsection{Individual and Combined Contributions of Calendar Effects and Uncertainty Scaling}
+
+To quantify the individual and combined contributions of calendar enrichment and conditional uncertainty scaling, we compare four Gaussian configurations based on the complete 53-feature temporal-memory representation and residual PCA. M00 uses the original calendar and a fixed uncertainty scale; M10 incorporates the enriched calendar while retaining fixed-scale calibration; M01 introduces conditional scaling with the original calendar; and M11 combines both extensions. The historical load-PCA reference (H) is also included to assess the overall improvement relative to the earlier forecasting framework. Panel A of Table~4 summarizes the paired comparisons across the 29 development cuts and eight additional confirmation cuts.
+
+Calendar enrichment provides the largest improvement in point forecasting accuracy within the factorial comparison. Relative to M00, M10 reduces RMSE by 11.15\% in development and 12.95\% in confirmation. Marginal probabilistic performance also improves, with CRPS reductions of 8.44\% across 25 of 29 development cuts and 8.10\% across seven of eight confirmation cuts. The corresponding variogram-score reductions are 9.10\% and 8.11\%. However, these improvements do not extend uniformly to predictive density quality: median NLL deteriorates by 0.0248 nats/hour in development and 0.0082 nats/hour in confirmation. Thus, improving the central forecast and marginal predictive performance does not necessarily improve the joint log-likelihood under a fixed residual scale.
+
+Conditional uncertainty scaling provides an additional probabilistic contribution without modifying the underlying point predictor, leaving RMSE unchanged. With the original calendar, M01 reduces CRPS relative to M00 by 1.43\% in development, improving 24 of 29 cuts, and by 1.08\% in confirmation, improving six of eight cuts. When applied to the enriched-calendar predictor, the scale adjustment remains beneficial: M11 reduces CRPS relative to M10 by a further 0.95\% across 23 of 29 development cuts and by 2.31\% across seven of eight confirmation cuts. The corresponding variogram-score reductions are 0.65\% and 0.91\%. Moreover, conditional scaling improves NLL relative to M10 by 0.0048 nats/hour in development and 0.0301 nats/hour in confirmation, indicating that adapting daily uncertainty contributes to predictive density quality beyond calendar enrichment alone.
+
+The combined configuration M11 reduces CRPS relative to the residual-PCA reference M00 by 9.11\% in development, improving 23 of 29 cuts, and by 11.31\% in confirmation, improving all eight cuts. The corresponding variogram-score reductions are 9.54\% and 10.31\%. Nevertheless, the combined model exhibits a mixed NLL response: a deterioration of 0.0130 nats/hour in development and an improvement of 0.0116 nats/hour in confirmation. This illustrates that the combined benefits are not uniform across all probabilistic evaluation criteria.
+
+Relative to the historical load-PCA reference H, M11 achieves broader improvements across the evaluated metrics. In development and confirmation, respectively, median CRPS decreases by 11.20\% and 13.21\%, RMSE by 11.15\% and 12.95\%, and the variogram score by 10.31\% and 10.85\%. NLL also improves by 0.0726 and 0.1139 nats/hour. During confirmation, M11 achieves lower CRPS than H in all eight cuts, with seven favorable 95\% confidence intervals. Overall, the factorial comparisons indicate that calendar enrichment accounts for the larger reduction in point and marginal forecast errors, while conditional scaling provides a distinct and largely consistent probabilistic improvement. The extent of these gains, however, depends on the evaluation metric and temporal period.
+
+\subsection{Comparison with Mixed Distributions and Quantile Regression}
+In Panel B of Table~4, we evaluate the proposed Gaussian configuration M11, combining the enriched calendar and conditional uncertainty scaling, against two alternative approaches, retaining CRPS as the primary evaluation criterion. These comparisons examine both the additional value of distributional flexibility and the external competitiveness of the proposed model.
+
+We first investigate whether Mixed distributions retain an advantage after conditional uncertainty scaling has been introduced. In the initial exploratory experiments with a fixed uncertainty scale, replacing the Gaussian density with a mode-wise selection among Normal, Laplace, and Student-$t$ distributions systematically improved likelihood by accommodating heavier tails. However, once conditional daily scaling is incorporated into the 70-feature predictor, the marginal benefit of Mixed distributions becomes substantially smaller. Across the 29 development cuts, Mixed retains a modest NLL advantage of $-0.0106$ nats/hour but does not improve median CRPS, yielding a relative change of $+0.15\%$ and outperforming M11 in only 8 of 29 cuts, with 5 confidence intervals favoring Mixed. In the 8 subsequent confirmation cuts, the NLL advantage disappears, with a difference of $+0.00014$ nats/hour, while median CRPS again shows a small unfavorable change of $+0.10\%$ for Mixed. Mixed improves CRPS in 4 of 8 confirmation cuts, with 3 favorable confidence intervals. Although the median variogram-score differences are $-0.0045\%$ in development and $-0.18\%$ in confirmation, numerical sensitivity analysis shows that changing the random seed and the number of simulated scenarios reverses the sign of small differences in 10 cuts for CRPS and 7 cuts for the variogram score. Taken together, these results suggest that once daily error heterogeneity is accounted for through conditional scaling, the Gaussian specification is sufficient for the present evaluation, while Mixed distributions provide no stable additional advantage.
+
+To assess the proposed model against a comparable external benchmark, we contrast M11 with quantile regression coupled with empirical copula coupling (Q). This comparator receives exactly the same 70 predictor input features, but does not use the additional variables specific to the conditional scaling layer and does not define a parametric density for NLL evaluation. The results indicate that M11 is competitive, although they do not establish general CRPS dominance over Q. Across the development cuts, M11 has a median CRPS $1.89\%$ higher than Q, outperforming it in 10 of 29 cuts, with 5 favorable confidence intervals. In the 8 additional confirmation cuts, the median CRPS difference favors M11 by $-2.44\%$, with improvements in 4 of 8 cuts. However, owing to day-to-day variability, none of the confidence intervals obtained using 14-day block resampling lies entirely on the favorable side. Differences in point forecasting accuracy are small, with median RMSE changes of $-0.65\%$ in development and $+0.46\%$ in confirmation. Regarding the representation of hourly dependence, the spectral structure of M11 exhibits a more pronounced advantage during confirmation, as measured by the variogram score, with median relative reductions of $0.69\%$ in development and $9.33\%$ in confirmation compared with Q.
+
+\subsection{Consistency Across Systems and Subsequent Evaluation Periods}
+
+To validate that the joint improvements of the enriched calendar and the conditional scale are not an artifact of the retrospective development phase, their performance was evaluated in 8 additional confirmation periods. These splits encompass 7 time series originating from 2 distinct source families, allowing the examination of the generalization of the proposed components under strictly new temporal conditions.
+
+The detailed results in Panel A empirically confirm the stability of the proposed architectures against internal baselines. When comparing the full combination (model M11) against the historical reference anchor (model H), a median CRPS reduction of 13.21$\%$ is observed. This advantage is sustained across all 8 evaluated splits, achieving strictly favorable confidence intervals in 7 of these 8 periods. Similarly, the isolated probabilistic contribution of the conditional scale demonstrates notable robustness against temporal shifts: model M11 outperforms the fixed-scale model (M10) in 7 of the 8 confirmation periods, providing an additional median CRPS reduction of 2.31$\%$.
+
+However, this consistency against its own baseline does not establish a general superiority over alternative state-of-the-art approaches. When contrasting the interpretable proposal (M11) with quantile regression (model Q) using the same input information, the results reveal heterogeneous behaviors. During the confirmation phase (Panel B), the M11 proposal achieves a median CRPS reduction of 2.44$\%$ compared to model Q; nevertheless, this numerical advantage only materializes in 4 of the 8 evaluated splits, and in none of them is the confidence interval strictly favorable. This behavior is consistent with the findings from the development phase, where model Q outperformed M11 with a median difference of 1.89$\%$, resulting in a favorable outcome for the proposal in only 10 of the 29 splits.
+
+Overall, these results indicate that the integration of the calendar and the conditional scale generally and consistently strengthens the probabilistic certainty of the base predictor compared to previous iterations. Nevertheless, the proposed methodology retains significant adverse cases when facing direct regression methods, which objectively limits its empirical scope: the model offers a transparent and auditable framework to dynamically manage uncertainty, confirming the operational utility of its mechanisms, but it does not claim universal algorithmic dominance.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Data sources and temporal evaluation coverage}
+\label{tab:table1}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllllllll}
+\hline
+phase & family & series & cuts & train\_start & train\_end & test\_start & test\_end & test\_days\_min & test\_days\_max \\ \hline
+development & AEMO & AEMO-SA & 2 & 2017-01-08 & 2019-06-30 & 2019-01-01 & 2020-12-31 & 365 & 366 \\
+development & OPSD & AT & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 & 359 \\
+development & OPSD & BE & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 & 359 \\
+development & OPSD & CH & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 & 359 \\
+development & OPSD & CZ & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 356 & 359 \\
+development & OPSD & ES & 3 & 2015-01-10 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 359 & 359 \\
+development & OPSD & FR & 3 & 2015-01-09 & 2018-06-30 & 2017-01-01 & 2019-12-31 & 350 & 356 \\
+development & GEFCom & GEFCom & 3 & 2005-01-08 & 2010-06-30 & 2009-07-01 & 2011-12-31 & 181 & 365 \\
+development & NESO & NESO-GB & 3 & 2019-01-08 & 2024-06-30 & 2023-01-01 & 2025-12-31 & 359 & 360 \\
+development & UCI & UCI-fixed & 3 & 2011-01-09 & 2013-06-30 & 2012-07-01 & 2014-12-31 & 181 & 365 \\
+confirmation & AEMO & AEMO-SA & 2 & 2017-01-08 & 2024-06-30 & 2024-01-01 & 2025-12-31 & 365 & 366 \\
+confirmation & OPSD & AT & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 & 271 \\
+confirmation & OPSD & BE & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 & 271 \\
+confirmation & OPSD & CH & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 & 271 \\
+confirmation & OPSD & CZ & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 271 & 271 \\
+confirmation & OPSD & ES & 1 & 2015-01-10 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 269 & 269 \\
+confirmation & OPSD & FR & 1 & 2015-01-09 & 2019-06-30 & 2020-01-01 & 2020-09-30 & 262 & 262 \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Fixed model comparisons and information availability}
+\label{tab:table2}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllll}
+\hline
+id & point\_inputs & point\_calendar & scale\_inputs & law & role \\ \hline
+A12 & 12 & original & none & point only & memory baseline \\
+A29 & 29 & original & none & point only & full previous day \\
+A53 & 53 & original & none & point only & full day and week \\
+M00 & 53 & original & fixed / implicit QR & Gaussian & residual PCA \\
+M10 & 70 & enriched & fixed / implicit QR & Gaussian & residual PCA \\
+M01 & 53 & original & calendar+memory+shape+past errors & Gaussian & residual PCA \\
+M11 & 70 & enriched & calendar+memory+shape+past errors & Gaussian & residual PCA \\
+MX & 70 & enriched & calendar+memory+shape+past errors & Mixed & residual PCA \\
+Q & 70 & enriched & fixed / implicit QR & QR-ECC & matched point-model inputs only \\
+H & 53 & original & fixed / implicit QR & Gaussian & historical load-PCA anchor \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Point-forecast memory comparisons (RMSE changes, \%)}
+\label{tab:table3}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllllll}
+\hline
+reference & candidate & median\_by\_cut\_percent & source\_balanced\_median\_percent & series & series\_improved & cuts & cuts\_improved \\ \hline
+Original12 & Lag1Full29 & -3.7582 & -2.1185 & 10 & 8 & 29 & 23 \\
+Lag1Full29 & Lag1Lag7Full53 & -3.9254 & -4.2753 & 10 & 10 & 29 & 29 \\
+Original12 & Lag1Lag7Full53 & -8.9981 & -7.8167 & 10 & 9 & 29 & 28 \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Paired probabilistic comparisons; source-balanced changes}
+\label{tab:table4}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llllllllllllll}
+\hline
+panel & phase & contrast & reference & candidate & crps & nll & rmse & vs & series & series\_improved & cuts & cuts\_improved & cuts\_ci\_favorable \\ \hline
+A & confirmation & calendar & M00 & M10 & -8.1015 & 0.0082 & -12.9478 & -8.1119 & 7 & 6 & 8 & 7 & 6 \\
+A & confirmation & combination & M00 & M11 & -11.3140 & -0.0116 & -12.9478 & -10.3084 & 7 & 7 & 8 & 8 & 6 \\
+A & confirmation & historical\_anchor & H & M11 & -13.2077 & -0.1139 & -12.9478 & -10.8522 & 7 & 7 & 8 & 8 & 7 \\
+A & confirmation & scale\_calendar & M10 & M11 & -2.3136 & -0.0301 & 0.0000 & -0.9105 & 7 & 6 & 8 & 7 & 7 \\
+A & confirmation & scale\_original & M00 & M01 & -1.0805 & -0.0212 & 0.0000 & -0.5268 & 7 & 5 & 8 & 6 & 5 \\
+A & development & calendar & M00 & M10 & -8.4447 & 0.0248 & -11.1457 & -9.1040 & 10 & 8 & 29 & 25 & 15 \\
+A & development & combination & M00 & M11 & -9.1091 & 0.0130 & -11.1457 & -9.5373 & 10 & 8 & 29 & 23 & 17 \\
+A & development & historical\_anchor & H & M11 & -11.2037 & -0.0726 & -11.1457 & -10.3054 & 10 & 9 & 29 & 25 & 19 \\
+A & development & scale\_calendar & M10 & M11 & -0.9548 & -0.0048 & 0.0000 & -0.6537 & 10 & 9 & 29 & 23 & 16 \\
+A & development & scale\_original & M00 & M01 & -1.4349 & -0.0022 & 0.0000 & -1.2302 & 10 & 10 & 29 & 24 & 18 \\
+B & confirmation & mixed & M11 & MX & 0.0984 & 0.0014 & 0.0000 & -0.1818 & 7 & 3 & 8 & 4 & 3 \\
+B & confirmation & quantile & Q & M11 & -2.4449 & NA & 0.4581 & -9.3326 & 7 & 4 & 8 & 4 & 0 \\
+B & development & mixed & M11 & MX & 0.1549 & -0.0106 & 0.0000 & -0.0045 & 10 & 2 & 29 & 8 & 5 \\
+B & development & quantile & Q & M11 & 1.8894 & NA & -0.6541 & -0.6902 & 10 & 4 & 29 & 10 & 5 \\
+\hline
+\end{tabular}}
+\end{table}
+
+
+% ============================================================
+\section{Discussion}
+% ============================================================
+
+\subsection{Interpretation of Component Complementarity}
+
+The improvements in probabilistic forecasting performance documented in this study do not stem from a single algorithmic modification, but rather from the structural separation and complementary interaction of four mechanisms addressing distinct sources of operational uncertainty. First, retaining the complete hourly load profiles from both the previous day and the corresponding day of the previous week (the 53-feature configuration) provides a substantially more accurate central forecast trajectory. By preserving recent temporal information instead of compressing it into statistical summaries, the baseline predictor consistently reduces point forecasting errors and produces cleaner, more representative residuals for subsequent probabilistic modeling.
+
+This extended temporal representation is further complemented by an enriched calendar structure, which expands the input space to 70 features. This component explicitly captures systematic variations in electricity consumption associated with holidays, extended weekends, and transitions between weekdays and weekends. Beyond improving point forecasting accuracy, the additional calendar information provides the conditional-scale component with relevant predictors for identifying and anticipating atypical daily consumption patterns.
+
+While temporal memory and calendar enrichment primarily improve the estimation of the central demand trajectory, the conditional uncertainty scale addresses the day-specific difficulty of forecasting. By relaxing the conventional assumption of a constant error magnitude (homoscedasticity), this mechanism dynamically adjusts the dispersion of the generated predictive scenarios. Consequently, the model reduces the tendency to overestimate uncertainty on highly predictable days while mitigating its underestimation during periods of increased volatility. Through this interaction, the conditional scale complements the point predictor and contributes to improvements across pointwise, marginal, and joint probabilistic evaluation metrics.
+
+Perhaps the most relevant aspect of this architecture, however, lies in the interaction between daily scale estimation and the choice of the underlying distributional family. Under static uncertainty calibration, combining observations from relatively stable days with those from highly volatile periods produces empirical error distributions with heavy tails. Such behavior may require more flexible, non-Gaussian specifications, such as mixed distributional models, to adequately capture the resulting variability. The empirical findings indicate that, once daily heteroscedasticity is explicitly modeled through the conditional scale, the Gaussian baseline becomes highly competitive. Consequently, the additional flexibility introduced by mixed distributions no longer yields substantial marginal improvements in CRPS.
+
+Taken together, these findings support a clear operational principle: coherent probabilistic uncertainty representation is more effectively achieved by explicitly identifying and conditionally anticipating its underlying sources---including the temporal structure of the load profile, calendar-related consumption patterns, and day-specific error magnitude---than by relying on increasingly flexible statistical distributions applied indiscriminately to residuals under a static uncertainty assumption.
+
+\subsection{Scope and Limitations}
+
+The scope of this study demonstrates the operational value of complete temporal memory, enriched calendar features, and conditional scaling for probabilistic load forecasting across 37 temporal splits. The proposed approach prioritizes a transparent modeling architecture without claiming fundamental mathematical innovations. Nevertheless, although the methodology outperforms the baseline model, it does not achieve absolute dominance over multivariate Quantile Regression (QR) in terms of the CRPS metric.
+
+Three additional methodological limitations should be considered when interpreting these findings. First, an information asymmetry exists in the comparative evaluation, since the QR model receives the same 70 input features as the point predictor but does not explicitly incorporate the additional rolling statistics used by the conditional-scale component. Second, the statistical inference is primarily descriptive: confidence intervals obtained through calendar-block bootstrap resampling are conditional on the fitted model and should not be interpreted as a definitive global statistical test. Finally, the retrospective experimental design assumes the immediate availability of all input variables at the time of forecast generation. While this assumption demonstrates the algorithmic feasibility of the proposed approach, it does not establish the absence of operational delays in a real-time production environment.
+
+% ============================================================
+\section{Conclusions}
+
+In conclusion, this study provides empirical evidence that probabilistic electric load forecasting can be substantially improved by structurally separating the expected demand trajectory from the dynamic scale of its uncertainty. Retaining the complete temporal patterns of the previous day's and previous week's load curves, rather than relying on compact statistical summaries, yields a considerably more accurate point predictor. This foundation is further strengthened by incorporating an enriched calendar representation that captures systematic differences in consumption patterns, enabling the model to anticipate day-specific forecasting difficulty through the adjustment of a conditional uncertainty scale.
+
+Furthermore, the results demonstrate that probabilistic forecasting performance does not depend solely on adopting more flexible statistical distributions, but rather on properly disentangling the sources of empirical variability. By applying Principal Component Analysis (PCA) exclusively to the predictor's training residuals and dynamically adjusting the spread of the predictive scenarios, the proposed model avoids underestimating risk on highly volatile days while preventing its overestimation on more predictable ones. The findings show that, once daily heteroscedasticity is explicitly and transparently modeled through the conditional scale, the Gaussian distribution proves sufficient and highly competitive, rendering the additional complexity of mixture distribution families marginal or even negligible in terms of performance gains.
+
+Finally, this study transparently establishes the operational scope of the proposed interpretable architecture through extensive temporal validation. Although the proposed combination consistently outperforms historical benchmark models, it does not achieve absolute or systematic dominance over direct state-of-the-art alternatives, such as multivariate quantile regression, when both approaches are provided with the same input information. By retaining and reporting adverse empirical cases, this work concludes that the proposed methodological framework offers system operators a transparent and auditable tool for identifying precisely where daily operational risk originates. Nevertheless, it should not be regarded as a universal guarantee of perfect reserve coverage under all operating conditions.
+% ============================================================
+
+
+\end{document}
