@@ -1,0 +1,349 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,tabularx,array,placeins}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\textfloatsep}{15pt plus 3pt minus 2pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.7}
+\graphicspath{{figures/}}
+\input{results_macros}
+
+\title{Temporal Memory, Calendar Representation, and Conditional Error Scaling for Probabilistic Electric Load Curves}
+\author{Eliseo Sarmiento, David Zaleta, Zaid Soto\\
+Hugo Hern\'andez, Leonardo Rivera, Alin Carsteanu}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Probabilistic load forecasts depend on both the point predictor and the representation of its errors. We evaluate the complementary contributions of complete temporal memory, enriched calendar features, and a positive daily error scale within an interpretable spectral calibration framework. A multi-output Ridge predictor is combined with a complete residual principal-component basis and Gaussian or mode-wise Mixed calibration. Three memory designs are compared in 29 development cuts; seven probabilistic configurations are evaluated in those cuts and eight additional periods. Full daily and weekly memory improves point RMSE in 28 of 29 development cuts relative to compact previous-day summaries. Calendar enrichment and conditional scaling together reduce series-balanced CRPS by \AnchorCrpsDevAbs\% and \AnchorCrpsAddAbs\% relative to an internal Full53/load-PCA Gaussian reference. Holding the enriched-calendar point predictor fixed, scaling adds CRPS reductions of \ScaleCalCrpsDevAbs\% and \ScaleCalCrpsAddAbs\%. Mixed calibration provides no stable additional CRPS advantage, while comparisons with hourly quantile regression coupled with empirical copula coupling remain heterogeneous. The results support incremental predictive benefits, with secondary temporal validation and explicit limits on claims about general superiority and operational risk control.
+\end{abstract}
+\noindent\textbf{Keywords:} probabilistic load forecasting; temporal memory; residual PCA; conditional scale; proper scoring rules.
+
+\section{Introduction}
+Electric load forecasts support scheduling, planning and reliability assessment. Point forecasts estimate a central demand trajectory, whereas probabilistic forecasts describe possible deviations around it. Their assessment requires proper scoring rules alongside point-error measures \cite{hongfan,gneiting}. For daily profiles, the forecast object is a 24-dimensional curve: hourly marginal accuracy and inter-hour dependence are related but distinct evaluation targets.
+
+Several established approaches address these aspects. Non-Gaussian residual adjustment provides distributional flexibility for short-term load prediction \cite{stephen}; curve-to-curve methods directly model daily load profiles and their uncertainty \cite{xu}. Quantile regression targets conditional quantiles \cite{koenker}, while empirical copula coupling (ECC) supplies a joint scenario representation from marginal forecasts \cite{ecc}. Variogram scores complement marginal scores by assessing moments of pairwise component differences \cite{variogram}. These tools motivate evaluating point information, residual representation and uncertainty magnitude separately, rather than assuming that a gain in one score transfers to every other criterion.
+
+This study extends Spectral Mixed-Likelihood Calibration (SMLC) \cite{smlc}. That framework compared complete orthogonal representations and mode-wise residual families while holding the point forecast fixed. Here the central question is broader: how much do complete previous-day and previous-week curves contribute, and what additional benefit follows from enriching the point predictor's calendar representation and anticipating daily error magnitude? We retain the complete spectral framework but treat Gaussian calibration as the principal specification and Mixed family selection as a control. We do not claim a new general theory of heteroscedastic forecasting or a universally superior forecasting algorithm.
+
+The study makes three contributions. First, it quantifies the value of full daily and weekly memory relative to compact summaries in 29 development cuts. Second, a four-configuration Gaussian comparison separates calendar enrichment in the point predictor from the incremental effect of conditional scaling, with the point forecast held fixed in scaling-only contrasts. Third, it examines Mixed calibration, an internal load-PCA reference and hourly QR-ECC over the same 29 cuts and eight additional periods. CRPS remains the primary criterion; point RMSE, joint density NLL and variogram scores describe complementary aspects. The additional evaluation is secondary and retrospective, and the QR comparison has an explicit information asymmetry in the scale layer.
+
+\section{Methodology}
+\label{sec:method}
+\subsection{Temporal Memory Representation and Point Predictor}
+\label{sec:point}
+Let $y_t=(y_{t,1},\ldots,y_{t,24})^\top\in\mathbb R^{24}$ denote the daily load curve and $\mathcal I_t$ the information assumed available after observing the complete preceding day. The base point predictor is $f_t=f(x_t)$. Three input designs share five original calendar columns: sine and cosine encodings of weekday and month, plus a weekend indicator. Original12 (A12) adds the previous day's mean, standard deviation and loads at clock hours 00:00, 06:00, 12:00, 18:00 and 23:00. Lag1Full29 (A29) replaces these seven summaries with all 24 previous-day values. Full53 (A53) additionally includes the complete curve at $t-7$, giving $5+24+24=53$ columns. Lags refer to actual calendar days; a missing date is not replaced by the preceding available observation.
+
+The enriched predictor retains these 53 columns and appends 17 calendar columns, giving 70 constructed inputs. The appended block contains seven weekday indicators, four annual/semiannual Fourier terms, three holiday indicators, two repeated Monday/Friday indicators and a linear trend. Appendix~\ref{app:features} defines their exact order. Holiday calendars use the known country, with South Australia for AEMO-SA; geographically anonymized GEFCom receives zero holiday indicators. Future holiday dates are calendar information, not future load observations.
+
+The Monday and Friday columns duplicate existing weekday indicators, and other weekly codings are linearly related. They introduce no independent information but can change Ridge's effective regularization. The calendar contrast evaluates this entire representation, including its redundancy; it does not identify the separate effect of holidays, trend or individual indicators.
+
+For training-standardized inputs $\tilde x_s$, coefficients $\beta_0\in\mathbb R^{24}$ and $B\in\mathbb R^{p\times24}$ solve
+\begin{equation}
+ (\hat\beta_0,\hat B)=\arg\min_{\beta_0,B}
+ \left\{\sum_{s\in\mathcal T_{\rm train}}
+ \|y_s-\beta_0-B^\top\tilde x_s\|_2^2
+ +\lambda_{\rm point}\|B\|_F^2\right\}.
+\end{equation}
+The intercept is unpenalized and $f_t=\hat\beta_0+\hat B^\top\tilde x_t$. The penalty grid is $\{0.01,0.1,1,10,100,1000\}$, selected using chronological training validation. Input means and standard deviations are fitted separately within each fold. The distinct historical memory and probabilistic OOF conventions are specified in Appendix~\ref{app:fitting}.
+
+\subsection{Residual Representation and Distribution Modeling}
+\label{sec:residual}
+Let $r_t=y_t-f_t$. A complete orthogonal matrix $U\in\mathbb R^{24\times24}$, $U^\top U=I_{24}$, represents errors through $w_t=U^\top r_t$. PCA supplies uncorrelated coordinates of the sample used to estimate it \cite{pca}; all 24 modes are retained here. This is a coordinate representation rather than output-dimension truncation.
+
+The residual basis is estimated using expanding-prefix out-of-fold (OOF) predictions inside training. If $\mathcal T_{\rm OOF}$ indexes available OOF residuals, then
+\begin{equation}
+ \hat\Sigma_{\rm res}=\frac{1}{|\mathcal T_{\rm OOF}|}
+ \sum_{t\in\mathcal T_{\rm OOF}}(r_t-\bar r_{\rm OOF})(r_t-\bar r_{\rm OOF})^\top
+ =U\Lambda U^\top.
+\end{equation}
+The eigenvectors are ordered by decreasing eigenvalue. The basis is re-estimated for each point predictor, but held fixed when only its scale or modal family changes.
+
+For a population residual covariance $\Sigma\succ0$, a diagonal modal Gaussian approximation with optimally fitted population means and variances has expected total NLL
+\begin{equation}
+ L_G(U)=12\log(2\pi e)+\frac12\sum_{j=1}^{24}\log(u_j^\top\Sigma u_j)
+ \ \geq\ 12\log(2\pi e)+\frac12\log\det\Sigma.
+\end{equation}
+The classical determinant inequality gives equality when $U^\top\Sigma U$ is diagonal, assuming finite second moments. This fixed-scale population argument does not imply independence or future optimality of an estimated basis. With a variable scale, the corresponding population argument concerns $R/s$, whereas our controlled implementation retains a basis learned from unscaled OOF errors $R$. Thus it does not establish conditional geometric optimality for M11. A residual-only change of basis leaves $f_t$ unchanged.
+
+For daily scale $s_t>0$, with $s_t=1$ in fixed-scale models, standardized modal errors are
+\begin{equation}
+ z_{t,j}=\left[U^\top\frac{y_t-f_t}{s_t}\right]_j,
+ \qquad j=1,\ldots,24.
+\end{equation}
+Each density $g_j$ is fitted on the separate $C_{\rm fit}$ block. Gaussian calibration uses maximum-likelihood Normal location and variance. Mixed calibration selects one family per mode by minimum calibration NLL among Normal, Laplace and Student-$t$ with four fixed degrees of freedom. Mixed is not a weighted mixture of densities. Because Gaussian is a candidate, family selection cannot worsen calibration NLL; this construction provides no corresponding guarantee on future test NLL.
+
+The modal product approximation and hourly scenarios are
+\begin{equation}
+ q_Z(z)=\prod_{j=1}^{24}g_j(z_j),
+ \qquad Y_t^{(m)}=f_t+s_t UZ_t^{(m)},
+\end{equation}
+where modal draws are independent under the approximation. The joint density is evaluated using the change of variables below, rather than treating the hourly coordinates as independent.
+
+\subsection{Conditional Uncertainty Scaling}
+\label{sec:scale}
+The fixed-scale variants pool errors from days with potentially different magnitudes. Conditional scaling allows the calibrated law to change with information available at each daily forecast origin. It targets error magnitude and does not, by itself, establish conditional normality or risk control.
+
+For $s_t=s(\mathcal I_t)>0$, the predictive vector and density are
+\begin{align}
+ Y_t&=f_t+s_tUZ_t,\\
+ q(y\mid\mathcal I_t)&=s_t^{-24}\prod_{j=1}^{24}
+ g_j\!\left(\left[\frac{U^\top(y-f_t)}{s_t}\right]_j\right).
+ \label{eq:density}
+\end{align}
+Orthogonality gives $|\det U|=1$, and the Jacobian contributes $s_t^{-24}$. Hence the joint NLL per hour equals the mean modal NLL plus $\log s_t$. If $\mu_Z=\mathbb E[Z_t]$, then
+\begin{equation}
+ \mathbb E[Y_t\mid\mathcal I_t]=f_t+s_tU\mu_Z.
+ \label{eq:mean}
+\end{equation}
+The base predictor and its reported RMSE are unchanged by scale-only comparisons; the calibrated distribution mean need not equal that base predictor.
+
+Let $v_t$ collect calendar columns, discrepancies between the curves at $t-1$ and $t-7$, predicted-curve characteristics, and strictly past 7/28-day error summaries. A Ridge model $h(v_t)$ is fitted to
+\begin{equation}
+ \ell_t=\log\!\left(\max\left\{\frac1{24}\|r_t\|_2^2,10^{-12}\right\}\right)
+\end{equation}
+using valid training OOF rows. This is a log error-magnitude target, which can contain squared bias as well as variance. The positive raw scale and normalized bounded scale are
+\begin{equation}
+ a_t=\exp\!\left(\frac12 h(v_t)\right),\qquad
+ s_t=\operatorname{clip}\!\left(
+ \frac{a_t}{\operatorname{median}_{\mathcal T_{\rm OOF,valid}}a_t},0.25,4\right).
+\end{equation}
+The scale penalty is chosen from $\{1,10,100,1000\}$ by ordered training validation using a Gaussian quasi-NLL criterion. Implementation bounds and feature definitions appear in Appendix~\ref{app:fitting}. Residuals are divided by $s_t$ before fitting modal laws on $C_{\rm fit}$.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{figure1_method.pdf}
+\caption{Forecast components and temporal roles. The point predictor, residual basis and scale model use training data; modal laws and ECC templates use $C_{\rm fit}$. The historical $C_{\rm risk}$ block is held aside from these fits. Test inputs are updated sequentially using observations available before the forecast day. QR shares the enriched point-model inputs, but not every explicit scale-layer input.}
+\label{fig:method}
+\end{figure}
+\FloatBarrier
+
+\section{Experimental Design}
+\subsection{Datasets and Evaluation Periods}
+\label{sec:data}
+The probabilistic assessment contains 37 temporal cuts from ten hourly series and five public data families. A cut is one chronological train/calibration/test evaluation of a given series. OPSD supplies Austria (AT), Belgium (BE), Switzerland (CH), the Czech Republic (CZ), Spain (ES) and France (FR) \cite{opsd}. Other series are South Australian demand (AEMO-SA) \cite{aemo}, Great Britain's National Demand (NESO-GB) \cite{neso}, the GEFCom2014 load reference \cite{gefcom}, and UCI-fixed \cite{uci}. UCI-fixed uses a cohort of 156 consumers selected using 2011 availability. This target differs from the original conference aggregate, so absolute results are not directly compared across those two studies.
+
+Complete 24-hour curves are retained only when observations and the actual daily and weekly lags are available. Data processing preserves native archive conventions and excludes incomplete daily profiles. For the AEMO extension, interval-duration weighting accommodates the transition from 30-minute to 5-minute records. Appendix~\ref{app:data} documents units and processing scope.
+
+Within each cut, training is followed by a calibration interval of approximately six months and then test. That interval is split chronologically into $C_{\rm fit}$ and $C_{\rm risk}$, each approximately three months. Modal distributions and ECC templates use only $C_{\rm fit}$. The second half was reserved for earlier reserve experiments and remains excluded from parameter fitting in the present minimal study; already observed values can nevertheless supply lagged inputs. The separation is retained to preserve comparability with the frozen experiments.
+
+The 29 development cuts comprise 18 OPSD country/year evaluations in 2017--2019, two AEMO-SA evaluations in 2019--2020, three NESO-GB evaluations in 2023--2025, and three windows each for GEFCom and UCI-fixed. The memory ablations use these 29 cuts only. Eight additional probabilistic cuts cover the six OPSD series in January--September 2020 and AEMO-SA in 2024 and 2025. They represent seven series and two families, not eight independent data sources.
+
+The additional evaluation is secondary and retrospective. The original frozen finalists involved lagged weather; the calendar/scale configurations used here were separately declared as secondary contrasts before inspecting their additional-period scores. Their current selection for the manuscript is not an externally preregistered primary test. Cuts can share historical training observations, and countries need not be statistically independent. We use series-balanced summaries, not claims based on 37 independent replications.
+\input{tables/table1}
+
+\subsection{Model Comparisons and Controls}
+\label{sec:models}
+Table~\ref{tab:models} distinguishes the memory ablations from the probabilistic configurations. The four Gaussian models form a controlled comparison of calendar representation in the \emph{point predictor} and fixed versus conditional scaling. M01 already uses enriched calendar variables in its scale layer, despite retaining the 53-column point predictor. Thus the calendar factor is not the presence of calendar information anywhere in the forecasting system.
+
+M00 and M01 share the same point predictor and numerical residual basis. M10, M11 and MX share another point predictor and its basis:
+\begin{equation}
+ U_{\rm M00}=U_{\rm M01},\qquad
+ U_{\rm M10}=U_{\rm M11}=U_{\rm MX}.
+\end{equation}
+The two bases need not coincide. Changing the point predictor also requires estimating its corresponding residual calibration. We interpret complementarity through incremental paired gains; we do not assert causal identification, superadditivity or additive percentage improvements.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Fixed comparisons and information availability. Conditional scales use the enriched calendar, memory discrepancy, predicted shape and lagged errors.}
+\label{tab:models}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{lc l l X}
+\toprule
+Model & Inputs & Point calendar & Scale/law & Role\\\midrule
+\multicolumn{5}{l}{\textit{Memory block: 29 development cuts}}\\
+A12 & 12 & Original & Point only & Compact previous-day summaries\\
+A29 & 29 & Original & Point only & Complete previous-day curve\\
+A53 & 53 & Original & Point only & Complete daily and weekly memory\\\addlinespace
+\multicolumn{5}{l}{\textit{Probabilistic block: 29 development plus eight additional cuts}}\\
+M00 & 53 & Original & Fixed/Gaussian & Residual-PCA reference\\
+M10 & 70 & Enriched & Fixed/Gaussian & Calendar in point predictor\\
+M01 & 53 & Original & Daily/Gaussian & Scale over original point predictor\\
+M11 & 70 & Enriched & Daily/Gaussian & Combined configuration\\
+MX & 70 & Enriched & Daily/Mixed & Family-selection control for M11\\
+Q & 70 & Enriched & Quantile-specific & Hourly QR with ECC; no explicit daily scale model\\
+H & 53 & Original & Fixed/Gaussian & Load-PCA internal historical anchor\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+MX replaces the Gaussian modal laws of M11 with mode-wise family selection, retaining the point predictor, residual basis and scale. Q consists of hourly quantile regressions followed by ECC, rather than a jointly estimated multivariate quantile regression. It receives the same 70 point-model features as M11, but not all the additional derived and rolling-error inputs used by the scale layer. Its quantile construction does not supply a joint density for NLL evaluation. H uses Full53, Gaussian calibration and load PCA under the present protocol; it is not the original 12-input conference execution. M11/H therefore measures improvement against this internal reference, not against the original conference manuscript's UCI numbers.
+
+\subsection{Temporal Protocol, Evaluation Metrics, and Uncertainty Assessment}
+\label{sec:protocol}
+Hyperparameters, input standardization, residual PCA and scale regression are estimated with training information only. The 29 development evaluations informed exploration of the model class, but their test responses are not used to choose a cut's Ridge penalty. In the probabilistic block, OOF point predictions start after 180 training observations and proceed in blocks of up to 90, with the penalty reselected inside each expanding prefix. Modal parameters and ECC templates are fitted subsequently on $C_{\rm fit}$.
+
+Parameters remain fixed through evaluation. Forecasts are nevertheless \emph{sequential}: observed past loads and errors, including earlier dates within test, become available to later daily inputs. Error windows are shifted before rolling and use actual calendar dates. This protocol assumes complete preceding-day observations are available at issuance; it does not establish their release latency in an operational deployment. Figure~\ref{fig:method} distinguishes parameter fitting from daily information updates.
+
+Four criteria are retained:
+\begin{itemize}
+\item \textbf{Base-point RMSE.} The square root of the mean squared error over days and hours evaluates $f_t$. It is not the average of daily RMSE values. For Q, the point is its median quantile; Ridge and Q therefore do not target the same point functional.
+\item \textbf{Marginal CRPS.} CRPS averaged over the 24 hourly marginals is the primary metric. It is strictly proper for those marginal distributions, not a unique identifier of the complete daily dependence structure \cite{gneiting}.
+\item \textbf{Joint density NLL per hour.} The score is $-\log q(y_t\mid\mathcal I_t)/24$. Division by 24 normalizes the joint log score; it does not turn it into a score of independent hourly marginals. NLL is not evaluated for Q.
+\item \textbf{Variogram score.} $\mathrm{VS}_{0.5}$ evaluates predicted half-order moments of pairwise hourly differences \cite{variogram}. It assesses aspects of joint structure without identifying every dependence or risk property.
+\end{itemize}
+
+Gaussian CRPS and variogram expectations are analytic. QR CRPS is integrated deterministically from its interpolated quantile function. Mixed CRPS uses the fair finite-ensemble estimator, and Mixed/QR variogram expectations use scenarios. The primary evaluation has 1,024 draws and seed 42; sensitivity uses 2,048 draws and seed 123. Gaussian scores and the specified density NLL do not acquire Monte Carlo uncertainty from these settings.
+
+For candidate $c$ and reference $b$, changes in CRPS and VS are $100(\bar L_c/\bar L_b-1)$; RMSE changes are $100(\sqrt{\overline{\mathrm{MSE}}_c/\overline{\mathrm{MSE}}_b}-1)$. NLL changes are additive $\bar L_c-\bar L_b$ in nats/hour. Negative changes favor the candidate. We first compute each paired cut's change, then its median within series, then the median across series. This balances the number of cuts per series, not the number of series per family: OPSD retains six of ten development series and six of seven additional series. Absolute losses are not pooled across sources, and differences between separately aggregated medians are not used as new contrasts.
+
+Conditional 95\% intervals are obtained by a paired circular bootstrap on calendar blocks of 14 days, with 1,000 replicates and seed 42; 7- and 28-day sensitivities are retained. Missing dates remain gaps. An interval is called favorable when its upper bound is below zero. These are descriptive, fitted-model-conditional intervals: they omit full refitting/model-selection uncertainty and do not establish a global significance claim across cuts or countries.
+
+The numerical source for all tables and prose is the primary frozen execution in the accompanying data snapshot. The macros in this manuscript and the tables are generated from the same CSVs, with source hashes retained. Appendix~\ref{app:sensitivity} separates primary Mixed results from numerical sensitivity rather than mixing executions.
+\FloatBarrier
+
+\section{Results}
+\subsection{Contribution of Full Temporal Memory}
+\label{sec:memoryresults}
+Table~\ref{tab:memory} separates the daily and weekly extensions. Replacing the seven previous-day summaries with the complete curve improves RMSE in 23 of 29 development cuts, with median reductions of 3.76\% by cut and 2.12\% by series-balanced aggregation. Adding the complete previous-week curve improves all 29 cuts, with reductions of 3.93\% and 4.28\%, respectively. Overall, A53 improves on A12 in 28 of 29 cuts, with reductions of 9.00\% by cut and 7.82\% by series-balanced aggregation.
+\input{tables/table3}
+
+Figure~\ref{fig:memory} shows the complete set of paired changes. It makes visible both the weekly contribution and the adverse case for the full-memory comparison. These observations support Full53 as the common memory representation for subsequent probabilistic models; they do not establish universal superiority or identify 53 as a uniquely optimal input count. The eight additional periods did not repeat A12/A29, so this memory result is restricted to development.
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{figure2_memory.pdf}
+\caption{Memory ablations in 29 development cuts. Each colored point is one paired cut; black diamonds are medians within series followed by the median across series. Negative changes favor the candidate. Jitter separates overlapping points and has no statistical meaning. Cuts share sources and are not independent replications.}
+\label{fig:memory}
+\end{figure}
+
+\subsection{Individual and Combined Contributions of Calendar Effects and Uncertainty Scaling}
+\label{sec:componentresults}
+Panel A of Table~\ref{tab:probabilistic} compares the Gaussian configurations and H. Relative to M00, the enriched-calendar M10 reduces RMSE by \CalRmseDevAbs\% in development and \CalRmseAddAbs\% in additional periods. CRPS decreases by \CalCrpsDevAbs\% and \CalCrpsAddAbs\%, improving \CalWinsDev\ of \CalCutsDev\ and \CalWinsAdd\ of \CalCutsAdd\ cuts. VS decreases by \CalVsDevAbs\% and \CalVsAddAbs\%. However, NLL deteriorates by \CalNllDevAbs\ and \CalNllAddAbs\ nats/hour. Improving the point forecast and marginal scores therefore does not ensure an improved joint log score under fixed scaling.
+
+With the original point predictor, M01 improves CRPS over M00 by \ScaleOrigCrpsDevAbs\% in development and \ScaleOrigCrpsAddAbs\% in additional periods, with improvements in \ScaleOrigWinsDev/\ScaleOrigCutsDev\ and \ScaleOrigWinsAdd/\ScaleOrigCutsAdd\ cuts. Over the enriched predictor, M11 improves CRPS over M10 by \ScaleCalCrpsDevAbs\% and \ScaleCalCrpsAddAbs\%, improving \ScaleCalWinsDev/\ScaleCalCutsDev\ and \ScaleCalWinsAdd/\ScaleCalCutsAdd\ cuts. VS decreases by \ScaleCalVsDevAbs\% and \ScaleCalVsAddAbs\%, and NLL improves by \ScaleCalNllDevAbs\ and \ScaleCalNllAddAbs\ nats/hour. These incremental changes leave the base-point RMSE unchanged.
+
+The combination M11 improves CRPS over M00 by \ComboCrpsDevAbs\% and \ComboCrpsAddAbs\%, with favorable point estimates in \ComboWinsDev/\ComboCutsDev\ development and \ComboWinsAdd/\ComboCutsAdd\ additional cuts. Its NLL response remains mixed: \ComboNllDev\ nats/hour in development and \ComboNllAdd\ in additional periods. Relative to H, M11 improves CRPS by \AnchorCrpsDevAbs\% and \AnchorCrpsAddAbs\%, VS by \AnchorVsDevAbs\% and \AnchorVsAddAbs\%, and NLL by \AnchorNllDevAbs\ and \AnchorNllAddAbs\ nats/hour. These total gains include changes of point representation, residual basis and scale. They are not the isolated scale contribution.
+\input{tables/table4}
+\FloatBarrier
+
+\subsection{Comparison with Mixed Distributions and Quantile Regression}
+\label{sec:comparators}
+Panel B of Table~\ref{tab:probabilistic} retains CRPS as the primary criterion. With the same predictor and scale as M11, MX has median CRPS changes of $\MixCrpsDev\%$ in development and $\MixCrpsAdd\%$ in additional periods. It improves CRPS in \MixWinsDev/\MixCutsDev\ and \MixWinsAdd/\MixCutsAdd\ cuts, with \MixCiWinsDev\ and \MixCiWinsAdd\ favorable intervals. NLL improves by \MixNllDevAbs\ nats/hour in development but changes by $\MixNllAdd$ in additional periods. VS changes are $\MixVsDev\%$ and $\MixVsAdd\%$.
+
+These small sample-based differences are sensitive to numerical settings. Changing draw count and seed reverses the Mixed/Gaussian CRPS sign in \MixCrpsFlipDev\ development and \MixCrpsFlipAdd\ additional cuts; VS reverses in \MixVsFlipDev\ and \MixVsFlipAdd{}, respectively. Appendix~\ref{app:sensitivity} reports both executions. The evidence supports Gaussian as a competitive, simpler specification in this setup; it does not establish conditional normality or an absence of useful non-Gaussian models more generally.
+
+Against Q, M11 has a median CRPS change of $\QrCrpsDev\%$ in development, improving \QrWinsDev/\QrCutsDev\ cuts, and $\QrCrpsAdd\%$ in additional periods, improving \QrWinsAdd/\QrCutsAdd\ cuts. No additional-period CRPS interval lies wholly below zero. VS changes are $\QrVsDev\%$ and $\QrVsAdd\%$, while point RMSE changes are $\QrRmseDev\%$ and $\QrRmseAdd\%$. The point figures compare a Ridge base forecast with Q's median; they should not be read as identical-functional distribution-mean comparisons. This external benchmark uses matched point-model inputs but not every explicit scale input. General CRPS superiority over Q is not established.
+
+\subsection{Consistency Across Systems and Subsequent Evaluation Periods}
+\label{sec:temporalresults}
+Figure~\ref{fig:confirmation} displays all eight additional periods rather than selected favorable examples. M11 improves CRPS over H in all eight, with seven favorable conditional intervals. The scale-only contrast M11/M10 improves seven of eight; France 2020 is adverse. Calendar enrichment and the external QR comparison also retain heterogeneous cases. For M11/Q, only four of eight point estimates favor M11 and no interval is entirely favorable.
+
+These observations support additional-period gains relative to internal references, while leaving meaningful limitations against Q and under temporal shifts. The eight periods share seven series and two families, so the figure is a descriptive temporal assessment rather than a collection of independent confirmations. It supplies no direct operational-risk or coverage guarantee.
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{figure3_confirmation.pdf}
+\caption{All eight additional periods: paired CRPS changes and conditional 95\% intervals from 14-day calendar blocks (1,000 replicates). Negative changes favor the candidate. Panels isolate calendar enrichment of the point model, scaling over that model and comparison with hourly QR-ECC. SA denotes AEMO-SA. Different panels use different horizontal ranges; zero is marked in each.}
+\label{fig:confirmation}
+\end{figure}
+\FloatBarrier
+
+\section{Discussion}
+\subsection{Interpretation of Component Complementarity}
+The experiments distinguish three incremental contributions. Complete lagged curves improve the base prediction relative to compact summaries in most development cuts. The enriched calendar block provides another substantial point and marginal-score improvement. Daily scaling then improves probabilistic scores while keeping that point predictor fixed. This is evidence of complementary predictive value within the tested architecture, not a decomposition into statistically independent or causally identified sources of error.
+
+The calendar result is a block-level finding. Annual terms, weekly coding, holiday flags, trend and redundant columns were changed together, and the point penalty was selected anew. The experiments do not separately attribute the gain to holiday behavior, extended weekends or any one variable. Likewise, learning PCA from the errors of the new predictor is part of the resulting probabilistic calibration, rather than a separate unchanged numerical transformation across calendar designs.
+
+A scale-mixture argument provides a possible interpretation of the diminished Mixed advantage. If $R=sZ$, with $Z\sim\mathcal N(0,1)$ independent of $s>0$ and $\mathbb E[s^4]<\infty$, and by Lyapunov's inequality, the finiteness of $\mathbb{E}[s^4]$ guarantees that both $\mathbb{E}[s^2]$ and $\mathbb{E}[s]$ are finite; moreover, since $s > 0$ a.s., we have $\mathbb{E}[s^2] > 0$. For the standard normal variable $Z$, we have $\mathbb{E}[Z] = 0$ and $\mathbb{E}[Z^2] = 1$, then
+
+\begin{align*}
+    \mathbb{E}[Z^4] &= \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{\infty} z^4 e^{-z^2/2}\,dz = \left. -\frac{z^3 e^{-z^2/2}}{\sqrt{2\pi}} \right\vert{}_{-\infty}^{\infty} + 3 \cdot \frac{1}{\sqrt{2\pi}} \int_{-\infty}^{\infty} z^2 e^{-z^2/2}\,dz\\
+    &= 3\mathbb{E}[Z^2] = 3
+\end{align*}
+
+By the independence of $s$ and $Z$, the moments of $R$ factorize. Its mean is $\mu = \mathbb{E}[R] = \mathbb{E}[s]\mathbb{E}[Z] = 0$. Consequently, its variance is $\sigma^2 = \mathbb{E}[R^2] = \mathbb{E}[s^2]\mathbb{E}[Z^2] = \mathbb{E}[s^2]$, which gives $\sigma^4 = (\mathbb{E}[s^2])^2$, and its fourth central moment is $\mathbb{E}[(R - \mu)^4] = \mathbb{E}[R^4] = \mathbb{E}[s^4]\mathbb{E}[Z^4] = 3\mathbb{E}[s^4]$.
+
+Substituting these expressions into the definition of excess kurtosis and combining terms over the common denominator $(\mathbb{E}[s^2])^2$ yields
+
+$$\text{excess kurtosis}(R) = \frac{\mathbb{E}[(R - \mu)^4]}{\sigma^4} - 3 = \frac{3\mathbb{E}[s^4]}{(\mathbb{E}[s^2])^2} - 3 = \frac{3\mathbb{E}[s^4] - 3(\mathbb{E}[s^2])^2}{(\mathbb{E}[s^2])^2} = \frac{3\left(\mathbb{E}[(s^2)^2] - (\mathbb{E}[s^2])^2\right)}{(\mathbb{E}[s^2])^2}$$
+
+Recognizing the variance identity $\operatorname{Var}(s^2) = \mathbb{E}[(s^2)^2] - (\mathbb{E}[s^2])^2$, we obtain
+
+\begin{equation}
+ \operatorname{excess\ kurtosis}(R)
+ =\frac{3\operatorname{Var}(s^2)}{(\mathbb E[s^2])^2}\geq0.
+\end{equation}
+Thus heterogeneous scales can produce marginal excess kurtosis even under conditionally Gaussian errors. This classical identity does not imply asymptotically heavy tails, identify the only cause of real residual shape, or prove the independence/normality assumptions for these data. The empirical score comparisons are compatible with this mechanism but do not establish it completely.
+
+The Gaussian specification is attractive because its incremental scores are competitive and its principal CRPS/VS calculations are analytic. Mixed can still improve NLL in particular comparisons, while its tiny CRPS/VS differences can change sign with scenarios. A preference for Gaussian in this study is therefore a practical evidence-based choice, not a proof that flexible modal families are generally unnecessary. Nor does an improvement in CRPS, NLL or VS establish that under- or over-protection has been corrected on difficult or easy days.
+
+\subsection{Scope and Limitations}
+The study's scope is predictive evaluation of a transparent architecture. Memory evidence concerns 29 development cuts; the additional-period assessment concerns the probabilistic models. Series-balanced aggregation reduces unequal cut counts but leaves a strong OPSD contribution. Shared sources, overlapping training histories, retrospective exploration and secondary contrast selection limit claims of independent generalization.
+
+The QR comparison is intentionally explicit about its restrictions: the 70 point-model inputs match, but the scale layer uses additional derived and rolling-error features. Q comprises hourly quantile fits plus ECC, with the specified quantile grid, penalty and tail completion. It does not represent every quantile or multivariate forecasting approach, and the tested model is not shown to dominate it in CRPS. The calendar and scale feature groups also contain modeling choices and redundancies that were not individually ablated.
+
+Statistical intervals condition on existing fits and omit full training/search uncertainty. Monte Carlo variability matters for small Mixed contrasts. NLL can worsen even when RMSE and CRPS improve, as observed for calendar enrichment and the development combination relative to M00. A single score does not establish all aspects of predictive quality.
+
+Finally, daily evaluation assumes timely preceding-day observations and past errors. Release delays, exogenous forecast vintages and production constraints were not validated here. No reserve, cost or regime-conditional coverage experiment is presented in this article, so it does not demonstrate operational risk control. The reproduction packet starts from processed daily curves; complete autonomous ingestion from all raw providers and checks of their redistribution conditions remain separate tasks. All mathematical ingredients are classical, and the contribution is the controlled applied assessment of their combination.
+
+\section{Conclusions}
+Complete daily and weekly memory, calendar representation and conditional error scaling provide separable predictive gains in the evaluated load curves. Full53 improves the base predictor over compact summaries in 28 of 29 development cuts. Calendar enrichment supplies the larger point-forecast change, while conditional scaling adds CRPS improvements of \ScaleCalCrpsDevAbs\% and \ScaleCalCrpsAddAbs\% over the same enriched predictor in development and additional periods.
+
+The Gaussian combination improves CRPS by \AnchorCrpsDevAbs\% and \AnchorCrpsAddAbs\% relative to the internal Full53/load-PCA Gaussian reference. Mixed family selection retains some NLL benefits but supplies no stable additional CRPS advantage in this setup. Comparisons with hourly QR-ECC remain heterogeneous, under matched point inputs and additional scale-layer information for the proposal.
+
+These findings support an interpretable approach to examining where forecast improvements arise. Their scope is the tested retrospective/secondary predictive evaluations. General algorithmic superiority, conditional normality and operational risk control require evidence beyond the results presented here.
+\FloatBarrier
+
+\appendix
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\theHtable}{appendix.\arabic{table}}
+\setcounter{table}{0}
+\section{Implementation and Reproduction Details}
+\subsection{Calendar and Scale Inputs}
+\label{app:features}
+Let $d_t$ be day of year (1--365/366), $w_t\in\{0,\ldots,6\}$ weekday with Monday zero, $H(t)$ the holiday indicator, and $t_0$ the first eligible date in the cut. The appended 17-column block is listed in Table~\ref{tab:calendar}. It is concatenated to Full53, not substituted for the original five columns. Holidays use \texttt{holidays==0.63}; UCI uses Portugal, NESO Great Britain, OPSD each country and AEMO South Australia. GEFCom holiday columns are zero. The current/historical/next holiday flags concern the target date's known calendar.
+
+\begin{table}[htbp]\centering\small
+\caption{Exact order of the 17 appended calendar columns.}\label{tab:calendar}
+\begin{tabular}{cll}\toprule
+Column & Name & Definition\\\midrule
+1 & Monday & $\mathbf1[w_t=0]$\\
+2 & Tuesday & $\mathbf1[w_t=1]$\\
+3 & Wednesday & $\mathbf1[w_t=2]$\\
+4 & Thursday & $\mathbf1[w_t=3]$\\
+5 & Friday & $\mathbf1[w_t=4]$\\
+6 & Saturday & $\mathbf1[w_t=5]$\\
+7 & Sunday & $\mathbf1[w_t=6]$\\
+8 & Annual sine & $\sin(2\pi d_t/365.25)$\\
+9 & Annual cosine & $\cos(2\pi d_t/365.25)$\\
+10 & Semiannual sine & $\sin(4\pi d_t/365.25)$\\
+11 & Semiannual cosine & $\cos(4\pi d_t/365.25)$\\
+12 & Current holiday & $H(t)$\\
+13 & Previous holiday & $H(t-1)$\\
+14 & Next holiday & $H(t+1)$\\
+15 & Repeated Monday & $\mathbf1[w_t=0]$ (duplicates column 1)\\
+16 & Repeated Friday & $\mathbf1[w_t=4]$ (duplicates column 5)\\
+17 & Linear trend & $(t-t_0)\text{ in days}/365.25$\\\bottomrule
+\end{tabular}\end{table}
+
+The scale design has 29 columns: the above 17; five memory summaries (RMS, mean and maximum absolute discrepancy between yesterday and last week, plus yesterday's mean and standard deviation); four predicted-curve summaries (mean, standard deviation, range and maximum absolute consecutive-hour increment); and three recent-error summaries. The latter are the root mean daily MSE over strictly previous 7 and 28 calendar days and the mean daily signed error over the previous 7 days. They require at least 3, 7 and 3 available observations, respectively. Windows are shifted before rolling, missing dates remain missing, and unavailable application features are filled using medians of valid scale-training rows. The memory summaries use the stored load scale; predicted-curve and error summaries use normalized targets. Column standardization is applied inside scale fits.
+
+\subsection{Training, Calibration and Numerical Conventions}
+\label{app:fitting}
+For $n$ training observations, the historical memory study uses three expanding validation blocks with boundaries equally spaced from $\max(180,\lfloor n/2\rfloor)$ to $n$. The probabilistic implementation starts its three penalty-validation blocks at $\min\{\max(90,\lfloor n/2\rfloor),n-45\}$. Point penalties minimize pooled validation squared error. Probabilistic OOF predictions use prefixes of 180 observations followed by successive blocks of up to 90; a new training-only penalty search is performed at each prefix. Earlier historical probabilistic studies used a different OOF penalty convention; their density losses are not pooled into this manuscript's probabilistic results.
+
+The scale fit retains training OOF rows with finite targets and features. Its ordered penalty validation starts at $\max(35,\lfloor n_v/2\rfloor)$ valid rows and uses three subsequent blocks. If $\hat v_t=\exp(h(v_t))$, the selection loss is the mean of $\log\hat v_t+\mathrm{MSE}_t/\hat v_t$. Predicted log magnitudes are bounded to $[-25,25]$ before exponentiation; scales are normalized by the valid-training median and clipped to $[0.25,4]$. Fewer than 70 valid OOF rows trigger a constant-scale fallback. Modal parameters are then estimated using $(r_t/s_t)^\top U$ in $C_{\rm fit}$. Student-$t$ has fixed $\nu=4$, with location/scale optimized numerically. Small positive variance/covariance floors protect numerical evaluation.
+
+QR fits each of 24 hours at levels $\{0.025,0.05,0.1,0.25,0.5,0.75,0.9,0.95,0.975\}$ with penalty 0.01 and training-only input standardization. Quantiles are sorted to remove crossing. The quantile function is linearly interpolated with constant completion below the lowest and above the highest level. CRPS integrates this completed function. ECC uses ranks from $C_{\rm fit}$ residual templates around the median prediction. It is a joint scenario construction, not a likelihood for which we report NLL.
+
+Targets in the probabilistic code are divided by their global training standard deviation $a>0$ for conditioning. Errors and CRPS are multiplied by $a$ when restored, MSE by $a^2$, and the implemented $\mathrm{VS}_{0.5}$ by $a$. The restored NLL per hour adds $\log a$ in addition to the daily-scale Jacobian. Within-cut NLL differences cancel arbitrary common unit changes; absolute NLL across distinct sources is not aggregated.
+
+\subsection{Data Processing and Reproduction Scope}
+\label{app:data}
+UCI readings in kW are converted using 0.25 hours per quarter-hour reading and 1,000 Wh/kWh, averaged over the fixed cohort and summed into hours. GEFCom and operator hourly demand values originally in MW preserve the archived multiplier $10^6$. These stored targets follow the original numerical convention; results compare the same target and units within each cut rather than equating different source aggregates physically. NESO combines valid half-hour positions; AEMO shifts interval-ending timestamps and uses duration-weighted hourly means in its extension. Complete-day and lag checks exclude incomplete and daylight-saving profiles where required. The packet retains processed curves, exact split dates, daily scores, source manifests and ingestion audit descriptions. It does not implement a new independent download/ingestion pipeline from every provider.
+
+The accompanying manuscript snapshot contains the CSVs underlying Tables~\ref{tab:data}, \ref{tab:memory} and \ref{tab:probabilistic}, all paired intervals, memory-by-cut changes and scenario sensitivity. \texttt{rebuild\_assets.py} regenerates tables, numerical macros and the three figures from this snapshot. The wider study's \texttt{paper\_reproducible} packet separately supports complete refitting from processed curves. Neither hashing nor computational agreement alone establishes data availability at an operational forecast origin, redistribution rights or scientific novelty.
+
+\section{Monte Carlo Sensitivity and Interpretation}
+\label{app:sensitivity}
+Table~\ref{tab:sensitivity} separates the primary 1,024-scenario/seed-42 calculation from the 2,048-scenario/seed-123 sensitivity for MX/M11. Counts of reversed signs are descriptive numerical diagnostics, not additional independent model comparisons. Across development and additional periods, CRPS changes sign in 16 cuts and VS in 12. In particular, even the direction of small aggregate Mixed differences can depend on simulation settings, reinforcing caution about a claimed Mixed advantage. NLL is evaluated from the density and is unchanged by draw count and sampling seed.
+\input{tables/sensitivity}
+
+Both settings use the same fitted parameters and forecast dates. In the portable implementation, changing the seed affects uniform draws and the resampling of ECC templates for Q; this is documented rather than silently equated with older sensitivity runs that kept template ranks fixed. Block-length sensitivity for 7, 14 and 28 days is retained in the paired-interval CSV. These numerical checks complement, rather than replace, uncertainty about training, model selection and temporal transport.
+\FloatBarrier
+
+\input{references}
+\end{document}

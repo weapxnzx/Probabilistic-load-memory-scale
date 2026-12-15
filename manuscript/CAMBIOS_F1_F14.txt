@@ -1,0 +1,103 @@
+CAMBIOS APLICADOS AL BORRADOR — 8 de diciembre de 2026
+
+Entrada: /home/eliseo/Downloads/draft.tex.
+Salida editable: draft_revised.tex. PDF compilado: draft_revised.pdf.
+El original está archivado en provenance/draft_original.tex.
+
+F1 — Una fuente numérica.
+Se adoptó la ejecución primaria congelada del paquete paper_reproducible, sin
+combinarla con las cifras Mixed no trazadas del borrador recibido. Texto y tablas
+comparten results_macros.tex y data/table4.csv. CRPS Mixed: +0.09% desarrollo y
++0.22% adicionales; 11/29 y 4/8 cortes favorables. VS:-0.03% y-0.13% a dos decimales.
+NLL adicional: +0.0014 nats/h. Sensibilidad: 12/4 cambios CRPS y 10/2 cambios VS por fase.
+La ejecución alternativa no se declara incorrecta: se preservó en el original y
+no se utiliza sin identificar su manifiesto. Apéndice B separa primaria/sensibilidad.
+
+F2 — Alcance predictivo y operativo.
+Se retiraron las afirmaciones de que se evita sub/sobreestimar riesgo por régimen,
+se confirma utilidad operativa o se identifican con precisión sus causas. Se
+describen mejoras de scores y se explicita la ausencia de una evaluación operativa,
+de reservas y de cobertura condicional en este artículo.
+
+F3 — Protocolo real.
+Se definió corte temporal y se explicaron train, C_fit, C_risk, test. El ajuste de
+leyes y ECC usa la primera mitad de calibración; C_risk permanece reservado. Se
+diferenció ajuste de parámetros de actualización secuencial de entradas y se
+aclaró que la elección de penalizaciones usa entrenamiento, no las respuestas test.
+
+F4 — QR e información.
+Se corrigieron todas las afirmaciones de igualdad completa de información. Q
+comparte las 70 entradas del predictor, pero no todas las entradas explícitas de
+escala. Se describe como regresiones cuantílicas horarias con ECC posterior.
+
+F5 — Factorial y bases.
+El factor calendario corresponde al predictor puntual; M01 ya usa calendario en
+su escala. Se explicitan U_M00=U_M01 y U_M10=U_M11=U_MX, sin afirmar igualdad
+entre ambas bases. Complementariedad no implica causalidad ni superaditividad.
+
+F6 — NLL.
+Se distingue de CRPS: mide la densidad conjunta diaria dividida entre 24. Las cuatro
+categorías de evaluación son punto, marginales, densidad conjunta y variograma.
+
+F7 — Punto y media calibrada.
+Se incorporó E[Y|I]=f+sUmu. El RMSE del punto base permanece fijo en los contrastes
+de escala, mientras la media de la distribución puede variar. La escala predice
+magnitud del error, que puede incluir sesgo, no necesariamente varianza pura.
+
+F8 — Colas y familia.
+Se sustituyeron afirmaciones de normalidad suficiente y colas inevitables por una
+interpretación condicionada. Se incluyó la identidad clásica de curtosis de una
+mezcla de escalas, con sus hipótesis. Mixed selecciona una familia por modo yno
+es una mezcla ponderada. Se separó la garantía de ajuste NLL de su desempeño futuro.
+
+F9 — Geometría.
+Se precisó la desigualdad gaussiana poblacional y sus condiciones. Con escala
+variable, la orientación relevante es la de R/s; la implementación retiene U de R.
+No se afirma optimalidad condicional/futura de M11 ni una innovación matemática.
+
+F10 — Referencia H.
+Se definió como Full53/PCA de carga/Gaussian bajo el protocolo actual. Se eliminaron
+interpretaciones de sus porcentajes como comparación directa con las cifras del
+congreso Original12 o con un agregado UCI distinto.
+
+F11 — Calendario.
+Se interpreta como bloque completo, incluyendo regularización y redundancias. El
+Apéndice A lista exactamente las 17 columnas y documenta los duplicados. No se
+atribuyen las mejoras específicamente a festivos, puentes u otra columna aislada.
+
+F12 — Cobertura y generalización.
+Se distingue 29 cortes de memoria y 37 probabilísticos; los 8 adicionales son 7 series
+de 2 familias. El balance es por serie, con 6 series OPSD. Se documenta el carácter
+secundario del contraste calendario/escala y su diferencia con los finalistas
+originales WeatherLag. No se presenta como un prerregistro principal independiente.
+
+F13 — Reproducción.
+Apéndice A: CV/OOF, 180 observaciones iniciales, bloques 90, grids, quasi-NLL, clipping,
+normalización, 29 variables de escala, cuantiles QR, penalización, cierre de extremos,
+ECC, unidades y Jacobiano de la NLL. Se corrigió el producto de densidades modales.
+Se distingue reproducción desde curvas procesadas de ingesta desde datos brutos.
+
+F14 — Documento y gráficos.
+Se eliminó la tabla de datos duplicada, se mantuvieron cuatro tablas principales
+y se repararon referencias con etiquetas LaTeX. Dos tablas de apéndice aportan
+calendario y sensibilidad. Se añadieron título de trabajo, resumen, palabras clave,
+contexto bibliográfico y 14 referencias (10 DOI verificados en Crossref/DataCite).
+La referencia SMLC se identifica como manuscrito de congreso archivado: el archivo
+recibido no suministra su referencia editorial definitiva y no se inventó una.
+Se generaron tres figuras vectoriales:
+  1. Componentes e información temporal.
+  2. Todos los 29 cortes de memoria y medianas balanceadas por serie.
+  3. Los 8 periodos adicionales, con contrastes CRPS e intervalos condicionales 95%.
+
+VERIFICACIÓN
+Se compiló con Tectonic, se renderizaron las 16 páginas y se inspeccionaron las figuras,
+tablas y ecuaciones relevantes. validate_manuscript.py verifica 98 campos de la tabla
+probabilística, las 3 comparaciones de memoria, etiquetas, diagnósticos y datos de figuras.
+El registro de hashes y comprobaciones está en provenance/validation.json.
+No se reentrenaron modelos ni se modificaron las evaluaciones originales.
+
+ALCANCE EDITORIAL
+Este es un borrador revisado para el equipo. El título es de trabajo. La bibliografía
+es representativa, con metadatos primarios verificados; no constituye una búsqueda
+exhaustiva de prioridad científica. Las condiciones de redistribución de datos,
+metadatos definitivos del congreso y formato de la revista requieren revisión autoral.
