@@ -1,0 +1,24 @@
+{
+  "declared_utc": "2026-10-24T16:27:58.893738+00:00",
+  "status": "additional fairness control, no finalist reselection or hyperparameter tuning",
+  "reason": "QR must receive the same enriched calendar and lagged weather to distinguish information gains from calibration gains",
+  "models": [
+    "QR-Calendar-Independent",
+    "QR-Calendar-ECC",
+    "QR-WeatherLag-Independent",
+    "QR-WeatherLag-ECC"
+  ],
+  "alpha": 0.01,
+  "quantiles": [
+    0.025,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9,
+    0.95,
+    0.975
+  ],
+  "original_selection_sha256": "cf469d2dafa82d69de5418622806ba2782d5345c0ad1f15cb0c908818501106c"
+}

@@ -1,0 +1,49 @@
+"""Download public operator and ERA5 proxy weather data; never overwrite old data."""
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import subprocess,json,hashlib,time
+from urllib.parse import urlencode
+import pandas as pd
+import numpy as np
+P=Path(__file__).resolve().parent;ROOT=P.parents[1];DATA=P/'data';DATA.mkdir(exist_ok=True)
+LOCATIONS={'UCI-fixed':(38.72,-9.14,'Lisbon','Europe/Lisbon'),
+ 'AT':(48.21,16.37,'Vienna','Europe/Vienna'),'BE':(50.85,4.35,'Brussels','Europe/Brussels'),
+ 'CH':(46.95,7.45,'Bern','Europe/Zurich'),'CZ':(50.08,14.44,'Prague','Europe/Prague'),
+ 'ES':(40.42,-3.70,'Madrid','Europe/Madrid'),'FR':(48.86,2.35,'Paris','Europe/Paris'),
+ 'NESO-GB':(52.49,-1.90,'Birmingham','Europe/London'),'AEMO-SA':(-34.93,138.60,'Adelaide','Australia/Brisbane')}
+def fetch(item):
+ url,dst=item;dst=Path(dst)
+ if not dst.exists():
+  temp=dst.with_suffix(dst.suffix+'.download')
+  r=subprocess.run(['curl','-fsSL','--retry','2','--connect-timeout','20','--max-time','120',url,'-o',str(temp)],capture_output=True,text=True)
+  if r.returncode:return {'url':url,'file':str(dst.relative_to(ROOT)),'error':r.stderr[-1000:]}
+  temp.replace(dst)
+ data=dst.read_bytes();return {'url':url,'file':str(dst.relative_to(ROOT)),'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}
+def main():
+ items=[]
+ for y in range(2021,2026):
+  for m in range(1,13):
+   name=f'PRICE_AND_DEMAND_{y}{m:02d}_SA1.csv';items.append(('https://www.aemo.com.au/aemo/data/nem/priceanddemand/'+name,DATA/name))
+ for name,(lat,lon,city,tz) in LOCATIONS.items():
+  start='2009-01-01' if name=='UCI-fixed' else '2014-01-01' if name not in ['AEMO-SA','NESO-GB'] else '2016-01-01' if name=='AEMO-SA' else '2018-01-01'
+  q={'latitude':lat,'longitude':lon,'start_date':start,'end_date':'2025-12-31','daily':'temperature_2m_mean,temperature_2m_max,temperature_2m_min','timezone':tz,'models':'era5'}
+  items.append(('https://archive-api.open-meteo.com/v1/archive?'+urlencode(q),DATA/(name+'_weather.json')))
+ with ThreadPoolExecutor(max_workers=4) as pool:records=list(pool.map(fetch,items))
+ manifest={'created_utc':pd.Timestamp.now(tz='UTC').isoformat(),'weather_description':'ERA5 observed/reanalysis single-city proxy, NOT archived operational forecasts','locations':LOCATIONS,'files':records}
+ (DATA/'download_manifest.json').write_text(json.dumps(manifest,indent=2));print(json.dumps({'success':sum('error' not in r for r in records),'failures':[r for r in records if 'error'in r]},indent=2))
+ files=list((ROOT/'Datasets/AEMO').glob('PRICE_AND_DEMAND_*.csv'))+list(DATA.glob('PRICE_AND_DEMAND_*.csv'))
+ parts=[];intervals={}
+ for p in files:
+  f=pd.read_csv(p);assert set(f.PERIODTYPE)=={'TRADE'} and set(f.REGION)=={'SA1'}
+  ix=pd.to_datetime(f.SETTLEMENTDATE,format='%Y/%m/%d %H:%M:%S');minutes=int(np.median(np.diff(ix.values)/np.timedelta64(1,'m')));assert minutes in [5,30]
+  intervals[p.name]=minutes
+  parts.append(pd.DataFrame({'demand':f.TOTALDEMAND.to_numpy(float),'weight':minutes},index=ix-pd.Timedelta(minutes=minutes)))
+ f=pd.concat(parts).sort_index();assert not f.index.duplicated().any()
+ f['weighted']=f.demand*f.weight
+ hh=f.resample('h').agg({'weighted':'sum','weight':'sum'});hh['mean']=hh.weighted/hh.weight;rows=[];dates=[]
+ for day,g in hh.groupby(hh.index.normalize()):
+  if len(g)==24 and (g['weight']==60).all() and np.isfinite(g['mean']).all():rows.append(g['mean'].values*1e6);dates.append(day)
+ np.savez_compressed(DATA/'aemo_extended.npz',y=np.array(rows),dates=pd.DatetimeIndex(dates).values)
+ print('AEMO complete days',len(rows),'through',max(dates))
+ (DATA/'aemo_interval_audit.json').write_text(json.dumps(intervals,indent=2))
+if __name__=='__main__':main()

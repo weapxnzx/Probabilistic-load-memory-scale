@@ -1,0 +1,181 @@
+"""Exploratory historical protocol; run from project root. Units: Wh."""
+import os
+os.environ['OPENBLAS_NUM_THREADS']='1'
+os.environ['OMP_NUM_THREADS']='1'
+import io,json,zipfile,time,hashlib
+from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+import pandas as pd
+from scipy.stats import norm,laplace,t
+from scipy.optimize import minimize
+ROOT=Path(__file__).resolve().parents[2]; OUT=ROOT/os.environ.get('EXPERIMENT_OUT','experiments/historical/results'); OUT.mkdir(exist_ok=True)
+SEED=int(os.environ.get('EXPERIMENT_SEED','42')); M=int(os.environ.get('EXPERIMENT_M','2000')); EPS=[.1,.05,.025,.01]
+
+def curves(frame):
+ frame=frame.sort_index(); rows=[]; dates=[]
+ for day,g in frame.groupby(frame.index.normalize()):
+  if len(g)==24 and g.index.hour.nunique()==24 and np.isfinite(g.values).all():
+   rows.append(g.values.ravel());dates.append(day)
+ return np.array(rows),pd.DatetimeIndex(dates)
+
+def load():
+ cache=ROOT/'experiments/historical/results/daily.npz'
+ if cache.exists():
+  z=np.load(cache);return {k:(z[k],pd.to_datetime(z[k+'_dates'])) for k in z.files if not k.endswith('_dates')}
+ print('Loading UCI',flush=True)
+ df=pd.read_csv(ROOT/'Datasets/LD2011_2014.txt',sep=';',decimal=',',index_col=0,parse_dates=True)
+ sel=(df.loc['2011'].ne(0).mean()>=.95); audit={'uci_clients':int(sel.sum())}
+ data={}
+ for name,s in [('UCI-fixed',df.loc[:,sel].mean(axis=1)),('UCI-active',df.replace(0,np.nan).mean(axis=1))]:
+  data[name]=curves((s*250).resample('h').sum(min_count=4).to_frame())
+ del df
+ print('Loading GEFCom',flush=True)
+ with zipfile.ZipFile(ROOT/'Datasets/GEFCom2014-L_V2.zip') as z:
+  parts=[]
+  for n in z.namelist():
+   if not (n.endswith('-train.csv') or n.endswith('solution15_L.csv')):continue
+   block=pd.read_csv(io.BytesIO(z.read(n)),usecols=['ZONEID','TIMESTAMP','LOAD'])
+   raw=block.TIMESTAMP.tolist();head,clock=raw[0].split();year=int(head[-4:]);md=head[:-4];found=False
+   for cut in [1,2]:
+    if cut>=len(md):continue
+    try:begin=pd.Timestamp(year=year,month=int(md[:cut]),day=int(md[cut:]),hour=int(clock.split(':')[0]))
+    except ValueError:continue
+    idx=pd.date_range(begin,periods=len(block),freq='h')
+    if [f'{v.month}{v.day}{v.year} {v.hour}:00' for v in idx]==raw:
+     block['date']=idx-pd.Timedelta(hours=1);found=True;break
+   assert found,n
+   parts.append(block)
+ df=pd.concat(parts);df=df[(df.ZONEID==1)&df.LOAD.notna()].copy()
+ conflict=df.groupby('date').LOAD.nunique().gt(1).sum();assert conflict==0,conflict
+ s=df.drop_duplicates('date').set_index('date').LOAD*1e6
+ y,d=curves(s.to_frame());keep=(y==0).sum(1)<3;data['GEFCom']=(y[keep],d[keep])
+ print('Loading OPSD',flush=True)
+ cols=['cet_cest_timestamp']+[c+'_load_actual_entsoe_transparency' for c in ['AT','BE','CH','CZ','ES','FR']]
+ df=pd.read_csv(ROOT/'Datasets/time_series_60min_singleindex.csv',usecols=cols)
+ # Keep local wall time: duplicate DST hours deliberately reject a 25-hour date.
+ idx=pd.to_datetime(df.cet_cest_timestamp.str[:19]);df.index=idx
+ for c in ['AT','BE','CH','CZ','ES','FR']:data[c]=curves((df[c+'_load_actual_entsoe_transparency']*1e6).to_frame())
+ save={}
+ for k,(y,d) in data.items():save[k]=y;save[k+'_dates']=d.values
+ np.savez_compressed(cache,**save)
+ audit['series']={k:{'days':len(y),'start':str(d.min()),'end':str(d.max())} for k,(y,d) in data.items()}
+ (OUT/'data_audit.json').write_text(json.dumps(audit,indent=2));return data
+
+def features(y,d):
+ keep=np.r_[False,np.diff(d.values)==np.timedelta64(1,'D')];prev=y[:-1];dow=d[1:].dayofweek;mon=d[1:].month
+ x=np.column_stack([np.sin(2*np.pi*dow/7),np.cos(2*np.pi*dow/7),np.sin(2*np.pi*mon/12),np.cos(2*np.pi*mon/12),dow>=5,prev.mean(1),prev.std(1),prev[:,[0,6,12,18,23]]])
+ return y[keep],d[keep],x[keep[1:]]
+
+def fit(x,y):
+ mu=x.mean(0);sd=x.std(0);sd[sd<1e-12]=1
+ a=np.column_stack([np.ones(len(x)),(x-mu)/sd]);p=np.eye(a.shape[1]);p[0,0]=0
+ b=np.linalg.solve(a.T@a+p,a.T@y)
+ return lambda xx:np.column_stack([np.ones(len(xx)),(xx-mu)/sd])@b
+
+def basis(y):return np.linalg.eigh(np.cov(y,rowvar=False,bias=True))[1][:,::-1]
+
+def parameters(r,mixed):
+ pars=[]
+ for rr in r.T:
+  floor=max(rr.std()*1e-6,1e-8);mu=rr.mean();sd=max(rr.std(),floor)
+  candidates=[('normal',mu,sd,-norm.logpdf(rr,mu,sd).mean())]
+  if mixed:
+   loc=np.median(rr);scale=max(np.abs(rr-loc).mean(),floor);candidates.append(('laplace',loc,scale,-laplace.logpdf(rr,loc,scale).mean()))
+   # Scaled optimization for comparable numerical conditioning across sources.
+   zz=(rr-mu)/sd
+   res=minimize(lambda p:-t.logpdf(zz,4,loc=p[0],scale=np.exp(p[1])).mean(),[0,0],method='Nelder-Mead',options={'maxiter':300})
+   if not res.success:raise RuntimeError('Student-t fit did not converge')
+   candidates.append(('student',mu+sd*res.x[0],sd*np.exp(res.x[1]),res.fun+np.log(sd)))
+  pars.append(min(candidates,key=lambda v:v[3])[:3])
+ return pars
+
+def score(r,pars):
+ return np.column_stack([-({'normal':norm,'laplace':laplace,'student':t}[f].logpdf(r[:,j],*([4] if f=='student' else []),loc=mu,scale=s)) for j,(f,mu,s) in enumerate(pars)]).mean(1)
+
+def sample(pars,u,U):
+ z=np.column_stack([{'normal':norm,'laplace':laplace,'student':t}[f].ppf(u[:,j],*([4] if f=='student' else []),loc=mu,scale=s) for j,(f,mu,s) in enumerate(pars)])
+ return z@U.T
+
+def interval(delta):
+ rng=np.random.default_rng(SEED);n=len(delta);starts=rng.integers(n,size=(2000,int(np.ceil(n/14))));ids=(starts[:,:,None]+np.arange(14))%n
+ vals=delta[ids.reshape(2000,-1)[:,:n]].mean(1)
+ return float(delta.mean()),*np.quantile(vals,[.025,.975]).tolist()
+
+def run_job(job):
+ name,cut,y,d,x,train_end,cal_end,test_end=job
+ out=OUT/(name+'_'+cut);out.mkdir(exist_ok=True)
+ tr=d<=train_end;ca=(d>train_end)&(d<=cal_end);te=(d>cal_end)&(d<=test_end)
+ if min(tr.sum(),ca.sum(),te.sum())<90:raise ValueError((name,cut,tr.sum(),ca.sum(),te.sum()))
+ pred=fit(x[tr],y[tr]);r=y-pred(x);oof=[];xt=x[tr];yt=y[tr]
+ for start in range(180,len(yt),90):
+  end=min(start+90,len(yt));oof.append(yt[start:end]-fit(xt[:start],yt[:start])(xt[start:end]))
+ h=np.arange(24)[:,None];k=np.arange(24)[None,:];D=np.sqrt(2/24)*np.cos(np.pi/24*(h+.5)*k);D[:,0]/=np.sqrt(2)
+ bases={'DCT':D,'PCA-load':basis(yt),'PCA-residual':basis(np.concatenate(oof)),'Hourly':np.eye(24)}
+ rng=np.random.default_rng(SEED);u=rng.uniform(1e-8,1-1e-8,(M,24));truth=y[te];central=pred(x[te]);dates=d[te];records=[];reserves=[];decomp=[];audits=[];dynamic=[]
+ for bn,U in bases.items():
+  assert np.max(np.abs(U.T@U-np.eye(24)))<1e-10
+  # Fit transformed targets separately to audit equivariance.
+  err=np.max(np.abs(fit(xt,yt@U)(x[te])@U.T-central));audits.append({'basis':bn,'max_point_difference_Wh':float(err)})
+  for mixed in [False,True]:
+   if bn=='Hourly' and mixed:continue
+   model=bn+('-Mixed' if mixed else '-Gaussian');pars=parameters(r[ca]@U,mixed);nll=score(r[te]@U,pars);samp=sample(pars,u,U)
+   coverage_quantiles={a:np.quantile(samp,[(1-a)/2,(1+a)/2],axis=0) for a in [.5,.8,.9,.95]};
+   sorted_s=np.sort(samp,axis=0);w=(2*np.arange(M)-M+1)/(M*(M-1));crps2=(sorted_s*w[:,None]).sum(0)
+   # Independent disjoint sample pairs give an unbiased, linear-cost ES term.
+   es2=.5*np.linalg.norm(samp[:M//2]-samp[M//2:],axis=1).mean()
+   ii,jj=np.triu_indices(24,1);step=np.arange(0,len(truth),16)
+   for start in step:
+    stop=min(start+16,len(truth));obs=truth[start:stop];p=central[start:stop];samples=p[:,None,:]+samp[None,:,:]
+    crps=(np.abs(samples-obs[:,None,:]).mean(1)-crps2).mean(1)
+    es=np.linalg.norm(samples-obs[:,None,:],axis=2).mean(1)-es2
+    expected=np.sqrt(np.abs(samples[:,:,ii]-samples[:,:,jj])).mean(1)
+    vs=2*((np.sqrt(np.abs(obs[:,ii]-obs[:,jj]))-expected)**2).sum(1)
+    for i in range(stop-start):records.append({'date':str(dates[start+i].date()),'model':model,'nll':nll[start+i],'crps':crps[i],'es':es[i],'vs':vs[i],'rmse':np.sqrt(np.mean((obs[i]-p[i])**2)),**{'coverage_'+str(a):np.mean((r[te][start+i]>=q[0])&(r[te][start+i]<=q[1])) for a,q in coverage_quantiles.items()}})
+   for eps in EPS:
+    hourly=np.maximum(0,np.quantile(samp,1-eps,axis=0));daily=max(0,np.quantile(samp.max(1),1-eps))
+    for i,date in enumerate(dates):
+     reserves.append({'date':str(date.date()),'model':model,'epsilon':eps,'hourly_reserve':hourly.mean(),'hourly_shortage':np.mean(r[te][i]>hourly),'daily_reserve':daily,'daily_shortage':float(r[te][i].max()>daily)})
+   if not mixed:
+    rc=r[ca]@U;rt=r[te]@U;mc=rc.mean(0);mt=rt.mean(0);vc=rc.var(0);vt=rt.var(0);sign,ld=np.linalg.slogdet(np.cov(r[te],rowvar=False,bias=True));assert sign>0
+    G=(np.log(vt).sum()-ld)/48;V=(np.log(vc/vt)+vt/vc-1).sum()/48;MM=((mt-mc)**2/vc).sum()/48;ref=.5*np.log(2*np.pi*np.e)+ld/48
+    assert abs(nll.mean()-ref-G-V-MM)<1e-8
+    decomp.append({'model':model,'geometry':G,'variance_drift':V,'mean_drift':MM,'nll':nll.mean(),'reference':ref,'reconciliation_error':nll.mean()-ref-G-V-MM})
+    # Monthly update, last 180 available residual curves, fixed basis/predictor.
+    dyn=np.empty(len(dates));months=dates.to_period('M')
+    for month in months.unique():
+     mask=months==month;first=dates[mask].min();hist=(d>train_end)&(d<first);rr=r[hist][-180:]@U;pp=parameters(rr,False);dyn[mask]=score((r[te]@U)[mask],pp)
+    for i,date in enumerate(dates):dynamic.append({'date':str(date.date()),'model':model,'fixed_nll':nll[i],'rolling_nll':dyn[i]})
+   (out/(model+'_parameters.json')).write_text(json.dumps(pars));np.save(out/(bn+'_basis.npy'),U)
+ daily=pd.DataFrame(records);daily.to_csv(out/'daily_scores.csv',index=False)
+ pd.DataFrame(reserves).to_csv(out/'daily_reserve.csv',index=False);pd.DataFrame(decomp).to_csv(out/'decomposition.csv',index=False);pd.DataFrame(dynamic).to_csv(out/'rolling_scores.csv',index=False)
+ meta={'series':name,'cut':cut,'train_days':int(tr.sum()),'calibration_days':int(ca.sum()),'test_days':int(te.sum()),'dates':[str(train_end),str(cal_end),str(test_end)],'point_audit':audits,'M':M,'seed':SEED}
+ (out/'metadata.json').write_text(json.dumps(meta,indent=2))
+ summary=daily.groupby('model')[['nll','crps','es','vs','rmse','coverage_0.5','coverage_0.8','coverage_0.9','coverage_0.95']].mean().reset_index();summary['calibration_error']=sum(abs(summary['coverage_'+str(a)]-a) for a in [.5,.8,.9,.95])/4;summary['series']=name;summary['cut']=cut;summary.to_csv(out/'summary.csv',index=False)
+ print('Completed',name,cut,flush=True);return summary
+
+def main():
+ data=load();jobs=[]
+ for name,(y,d) in data.items():
+  y,d,x=features(y,d)
+  if name.startswith('UCI'):spec=[('A','2011-12-31','2012-06-30','2012-12-31'),('B','2012-06-30','2012-12-31','2013-06-30'),('original','2013-06-30','2013-12-31','2014-12-31')]
+  elif name=='GEFCom':spec=[('A','2008-12-31','2009-06-30','2009-12-31'),('B','2009-06-30','2009-12-31','2010-06-30'),('late','2010-06-30','2010-12-31','2011-12-31')]
+  else:spec=[('2017','2016-06-30','2016-12-31','2017-12-31'),('2018','2017-06-30','2017-12-31','2018-12-31'),('2019','2018-06-30','2018-12-31','2019-12-31')]
+  for cut,a,b,c in spec:jobs.append((name,cut,y,d,x,pd.Timestamp(a),pd.Timestamp(b),pd.Timestamp(c)))
+ with ProcessPoolExecutor(max_workers=12) as pool:summaries=list(pool.map(run_job,jobs))
+ pd.concat(summaries).to_csv(OUT/'all_metrics.csv',index=False)
+ contrasts=[];rolling=[];operational=[]
+ for folder in sorted(OUT.iterdir()):
+  if not folder.is_dir():continue
+  meta=json.loads((folder/'metadata.json').read_text());df=pd.read_csv(folder/'daily_scores.csv');p=df.pivot(index='date',columns='model')
+  pairs=[('H1','PCA-residual-Gaussian','PCA-load-Gaussian'),('H1-DCT','PCA-residual-Gaussian','DCT-Gaussian')]+[('H2',b+'-Mixed',b+'-Gaussian') for b in ['DCT','PCA-load','PCA-residual']]
+  for hypothesis,a,b in pairs:
+   for metric in ['nll','crps','es','vs']:
+    avg,lo,hi=interval((p[metric][a]-p[metric][b]).values);contrasts.append({'series':meta['series'],'cut':meta['cut'],'hypothesis':hypothesis,'model':a,'reference':b,'metric':metric,'difference':avg,'lower':lo,'upper':hi})
+  rr=pd.read_csv(folder/'rolling_scores.csv')
+  for model,g in rr.groupby('model'):
+   avg,lo,hi=interval((g.rolling_nll-g.fixed_nll).values);rolling.append({'series':meta['series'],'cut':meta['cut'],'model':model,'difference':avg,'lower':lo,'upper':hi})
+  re=pd.read_csv(folder/'daily_reserve.csv').groupby(['model','epsilon']).mean(numeric_only=True).reset_index();re['series']=meta['series'];re['cut']=meta['cut'];operational.append(re)
+ pd.DataFrame(contrasts).to_csv(OUT/'paired_contrasts.csv',index=False);pd.DataFrame(rolling).to_csv(OUT/'rolling_contrasts.csv',index=False);pd.concat(operational).to_csv(OUT/'reserve_summary.csv',index=False)
+ print('All completed',flush=True)
+if __name__=='__main__':main()

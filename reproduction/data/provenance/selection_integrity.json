@@ -1,0 +1,11 @@
+{
+  "frozen_hash_mismatches": [],
+  "previous_study_hash_mismatches": [],
+  "same_original_finalists_after_numerical_correction": [
+    "WeatherLag-Residual-G",
+    "WeatherLag-Residual-M"
+  ],
+  "secondary_models_not_used_to_reselect": true,
+  "corrections": "sampling_correction.json",
+  "additional_controls": "matched_information_controls.json"
+}
