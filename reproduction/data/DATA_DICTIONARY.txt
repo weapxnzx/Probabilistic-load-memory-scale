@@ -1,0 +1,38 @@
+DATA BUNDLE — v0.1.0, 2026-11-01
+
+processed/historical.npz: UCI-fixed, GEFCom and OPSD AT/BE/CH/CZ/ES/FR.
+processed/external.npz: NESO-GB and AEMO-SA, original development periods.
+processed/aemo_extended.npz: AEMO-SA extension, through 2025.
+Each series array has shape (complete days,24); <series>_dates has actual calendar dates.
+Missing days are not compacted into lag positions. Object arrays and pickle are not used.
+These are processed daily curves, NOT the raw provider downloads.
+
+Units: preserve the archived targets. UCI was formed from the mean of156 clients
+selected for2011 availability, with quarter-hour conversion and hourly sums.
+GEFCom/OPSD/NESO/AEMO inputs use published MW multiplied by1e6, following the archived
+common numerical scale. For these, dividing errors/CRPS by1e6 gives the corresponding
+hourly aggregate in MW. Do not label every series' raw target as MW or silently
+reinterpret this numerical convention as a new physical energy measurement.
+Comparisons use within-case ratios. Absolute NLL is not pooled across sources.
+See provenance/original_*_ingestion.py.txt for the exact archived transformations.
+
+reference/daily/<phase>/<case>.csv.gz: date, model alias, mse, crps, nll, vs.
+Only test dates; mse is the base point forecast's MSE across24hours.
+Gaussian CRPS and VS analytic; Mixed fair CRPS1024, seed42; QR interpolated exact CRPS,
+empirical-copula scenarios for VS. QR NLL missing by construction.
+reference/memory_daily.csv.gz: case,series,date,config,mse,mae,29 development cuts.
+These are frozen outcomes for the fast reconstruction mode, not inputs to fitting.
+
+Sources by provider:
+ UCI ElectricityLoadDiagrams20112014 (LD2011_2014.txt), UCI Machine Learning Repository.
+ GEFCom2014 load competition, GEFCom2014-L_V2.zip, load zone1; anonymized location.
+ OPSD time_series_60min_singleindex.csv, ENTSO-E transparency actual load columns.
+ NESO Historic Demand Data, National Demand (ND).
+ AEMO aggregated price-and-demand data, South Australia SA1 TOTALDEMAND; market AEST.
+Original source transformations and available audits accompany this bundle.
+
+Access and redistribution: this local bundle is prepared for the research team.
+Provider terms remain separate from the authors' code. Before a public repository
+release, record exact dataset versions, attribution and redistribution permissions;
+use source downloads or an appropriate data archive if a provider restricts copying.
+No unrestricted-data license is asserted by this package.

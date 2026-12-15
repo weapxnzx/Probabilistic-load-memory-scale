@@ -1,0 +1,268 @@
+{
+  "format_version": 1,
+  "packaged_on": "2026-11-01",
+  "files": [
+    {
+      "path": "data/DATA_DICTIONARY.txt",
+      "bytes": 2491,
+      "sha256": "fbf67dcbe9920c3e3f3cf9b494746779d5b6f60018c96d7cf93de4a14f685f58"
+    },
+    {
+      "path": "data/processed/aemo_extended.npz",
+      "bytes": 396604,
+      "sha256": "514e45198d96210ad4dd0082b2279ac2ce7c7a8a7d32e8eb43e549df28448c5e"
+    },
+    {
+      "path": "data/processed/external.npz",
+      "bytes": 461794,
+      "sha256": "ebbb46c8b05b576c6ee24508016bcdbdb3ee1275942f8d75676bca1c18fee9fa"
+    },
+    {
+      "path": "data/processed/historical.npz",
+      "bytes": 1715446,
+      "sha256": "a4aa1d2fe314909251f6f9b9d4dd796d05a84b3fcb112a1de3369402d7832838"
+    },
+    {
+      "path": "data/provenance/external_data_audit.json",
+      "bytes": 742,
+      "sha256": "ed5ab33c7183c3a1c7dd4115f0a30b8e39176e468fc59d2700a0874e578bed83"
+    },
+    {
+      "path": "data/provenance/historical_data_audit.json",
+      "bytes": 1069,
+      "sha256": "adf7f408233fdbce8d9c76e7d9824f40fabf6e7a3b238ed4aef52a7612ae27d8"
+    },
+    {
+      "path": "data/provenance/matched_information_controls.json",
+      "bytes": 638,
+      "sha256": "01552c2834d8ccc2a2fdbb072c8c9daa5722e965b73bc71b67e424758843b418"
+    },
+    {
+      "path": "data/provenance/original_aemo_extension_ingestion.py.txt",
+      "bytes": 3704,
+      "sha256": "48318e721c6c64cd4b594087cf5d58c49a647bd3dbd70428a6acc6f04c855ed2"
+    },
+    {
+      "path": "data/provenance/original_external_ingestion.py.txt",
+      "bytes": 3715,
+      "sha256": "40adbc887e7d7ae2cc8be5d0caaf76d16da1dab4e0d68e3792d3ae5986f073d1"
+    },
+    {
+      "path": "data/provenance/original_historical_ingestion.py.txt",
+      "bytes": 12619,
+      "sha256": "7bc36db04608aa6a5fbae03c27498ebc09953b6a834c7e0c981bc954e42a6932"
+    },
+    {
+      "path": "data/provenance/secondary_contrasts.json",
+      "bytes": 839,
+      "sha256": "d0a5f0ff2495abace803a7c3604e8942ed221c9e6956e55223dcffb7cd3aeb17"
+    },
+    {
+      "path": "data/provenance/selection.json",
+      "bytes": 3838,
+      "sha256": "cf469d2dafa82d69de5418622806ba2782d5345c0ad1f15cb0c908818501106c"
+    },
+    {
+      "path": "data/provenance/selection_integrity.json",
+      "bytes": 350,
+      "sha256": "274b316ed9bb350d3b806e48579cd79009ede489bead652105671ba280cde6a7"
+    },
+    {
+      "path": "data/reference/daily/confirmation/AEMO-SA_2024.csv.gz",
+      "bytes": 101538,
+      "sha256": "211edaa0eef81408c22060b769577ffb822418557573d66ba9c5dbffeed261f5"
+    },
+    {
+      "path": "data/reference/daily/confirmation/AEMO-SA_2025.csv.gz",
+      "bytes": 101176,
+      "sha256": "029d9c180f782899ec3e44c7cd264cd1db432f6f80d41d7765f8f849a0cb202e"
+    },
+    {
+      "path": "data/reference/daily/confirmation/AT_2020.csv.gz",
+      "bytes": 73258,
+      "sha256": "077a37cdd1b23479a5b093e5d14d0b466a8edc582e612f469436a7fbbe70558d"
+    },
+    {
+      "path": "data/reference/daily/confirmation/BE_2020.csv.gz",
+      "bytes": 73223,
+      "sha256": "30ee44f46e0d11ac224339a8023e93892cff4fb9d85d82d434329fa8a5eb427b"
+    },
+    {
+      "path": "data/reference/daily/confirmation/CH_2020.csv.gz",
+      "bytes": 73181,
+      "sha256": "5353ab0eb2f703fada5515f5ea0f4108e82f13d18295c00ea0116cfb1b928365"
+    },
+    {
+      "path": "data/reference/daily/confirmation/CZ_2020.csv.gz",
+      "bytes": 73039,
+      "sha256": "23fc25f48c75933a568bb9e3b02951e3e540e70edd7f25d657ded9702109ad52"
+    },
+    {
+      "path": "data/reference/daily/confirmation/ES_2020.csv.gz",
+      "bytes": 72978,
+      "sha256": "b89b2f8d06b5f8eb67c222eafefb1de4aeb6cc2272883885eb11060fc7a1df88"
+    },
+    {
+      "path": "data/reference/daily/confirmation/FR_2020.csv.gz",
+      "bytes": 71025,
+      "sha256": "53224f876597c646daecb92377c7e827d26ced5209700af7856b1cb7f38dbacb"
+    },
+    {
+      "path": "data/reference/daily/development/AEMO-SA_2019.csv.gz",
+      "bytes": 101093,
+      "sha256": "f04a67dfe2f5f2918e97541acf62ac94b2d3d0503763879a84b53811152a067d"
+    },
+    {
+      "path": "data/reference/daily/development/AEMO-SA_2020.csv.gz",
+      "bytes": 101336,
+      "sha256": "1eac0ceb2f6a6d6aa7b54f9e56821263244bdfeed5b53005cfd48992397b0925"
+    },
+    {
+      "path": "data/reference/daily/development/AT_2017.csv.gz",
+      "bytes": 100146,
+      "sha256": "1290fdd3422010d5dc1a70bfd0bb5cfd3713aa921018a1d626491852df2becdf"
+    },
+    {
+      "path": "data/reference/daily/development/AT_2018.csv.gz",
+      "bytes": 99901,
+      "sha256": "99ebde6b0bd9bf65da4fe57d5a8f2202d727c0e2e252942d70a9a5c2d2b6ed2c"
+    },
+    {
+      "path": "data/reference/daily/development/AT_2019.csv.gz",
+      "bytes": 99771,
+      "sha256": "b67dc6a0955d767030627111f42f5ce00c854bf2622bb6fc365dd8c86e22f62a"
+    },
+    {
+      "path": "data/reference/daily/development/BE_2017.csv.gz",
+      "bytes": 99947,
+      "sha256": "d7d736e4a247e65f7b0bfd475050886b8f54c9c94b2f02940f673ef1c2b619ac"
+    },
+    {
+      "path": "data/reference/daily/development/BE_2018.csv.gz",
+      "bytes": 99895,
+      "sha256": "04d024c1bd875cef1cfdffaeec66984a4e488000a958a11f70b9bfedff48a1b5"
+    },
+    {
+      "path": "data/reference/daily/development/BE_2019.csv.gz",
+      "bytes": 99851,
+      "sha256": "aa6d45df31fc470b4334aee6a719cb67c762d69bb7a9b2810d565456227bad52"
+    },
+    {
+      "path": "data/reference/daily/development/CH_2017.csv.gz",
+      "bytes": 100238,
+      "sha256": "cd80e2fa2e5c253ec5dbdfe7e9deb4748f25143d6e4288667ed45adc20b85d07"
+    },
+    {
+      "path": "data/reference/daily/development/CH_2018.csv.gz",
+      "bytes": 99715,
+      "sha256": "1748e22023a9d5ad6ff20f6032b3d4eb3df979aaed0e15f46ca1f6c53a4ef68b"
+    },
+    {
+      "path": "data/reference/daily/development/CH_2019.csv.gz",
+      "bytes": 100050,
+      "sha256": "cfa83e2b22267f4689df26f00fec8b8381aedd8b918c76d416f267f07899d924"
+    },
+    {
+      "path": "data/reference/daily/development/CZ_2017.csv.gz",
+      "bytes": 95414,
+      "sha256": "80c3d666829a7a1afafe3d6d526a03958145cd0c5289988119898aaaf1870a29"
+    },
+    {
+      "path": "data/reference/daily/development/CZ_2018.csv.gz",
+      "bytes": 97429,
+      "sha256": "176b11017a86d6d3115c40a25280eb576b4b95eed05c00b04d8b0cbb89e5c042"
+    },
+    {
+      "path": "data/reference/daily/development/CZ_2019.csv.gz",
+      "bytes": 97625,
+      "sha256": "d4c1fa0d37325271d890cbce572e3fe94497a79360589bf76b62870c9c808731"
+    },
+    {
+      "path": "data/reference/daily/development/ES_2017.csv.gz",
+      "bytes": 99846,
+      "sha256": "cd629b92af2acb0fb1c2e04fdf387c6765865afdaf391cf4c8ef9c219b01d706"
+    },
+    {
+      "path": "data/reference/daily/development/ES_2018.csv.gz",
+      "bytes": 99970,
+      "sha256": "fc3cf94df680cb4b80ecccfa60081c3f12d793e280f4d2aa0df9e7bd2e43d47b"
+    },
+    {
+      "path": "data/reference/daily/development/ES_2019.csv.gz",
+      "bytes": 100010,
+      "sha256": "27c9757e9079ea0925652aa85f1cb19c1a8dd0f3a124f2379b664830b2ef1c90"
+    },
+    {
+      "path": "data/reference/daily/development/FR_2017.csv.gz",
+      "bytes": 96711,
+      "sha256": "6b8c11d446de1f2efa8ee14ebf955213cd90bcc991907de797500dd32f918f25"
+    },
+    {
+      "path": "data/reference/daily/development/FR_2018.csv.gz",
+      "bytes": 94351,
+      "sha256": "8ae87171fe907cdcb3f880eef50192c533307c1e237634acf55e1793de69fc4b"
+    },
+    {
+      "path": "data/reference/daily/development/FR_2019.csv.gz",
+      "bytes": 98923,
+      "sha256": "47ca23dff6369596e410ac5c0ab6deb0a5786980fe50073f420158ee8e08ebe8"
+    },
+    {
+      "path": "data/reference/daily/development/GEFCom_A.csv.gz",
+      "bytes": 46450,
+      "sha256": "7af7d27aa237555e3cdc08038d281c5180f48298433f1cba65da16feb6b83de4"
+    },
+    {
+      "path": "data/reference/daily/development/GEFCom_B.csv.gz",
+      "bytes": 45621,
+      "sha256": "4ba7bb0c2d25640f34b1f054a208b38851c6159d73b323d6a79a8c29a80432e6"
+    },
+    {
+      "path": "data/reference/daily/development/GEFCom_late.csv.gz",
+      "bytes": 96310,
+      "sha256": "350ec1dcc95418947723da476c5dbb324357d0e56a6e2fdadfa984bc4d8daaad"
+    },
+    {
+      "path": "data/reference/daily/development/NESO-GB_2023.csv.gz",
+      "bytes": 99777,
+      "sha256": "5a4a8acf026d060d1b004801fa76e932e2930610c9970ed9e96a83cb6c123fd5"
+    },
+    {
+      "path": "data/reference/daily/development/NESO-GB_2024.csv.gz",
+      "bytes": 100120,
+      "sha256": "f56cabca9f74f9376bce9bb689965a219e80fd0e1f65e6bfc04a6964574b1aa7"
+    },
+    {
+      "path": "data/reference/daily/development/NESO-GB_2025.csv.gz",
+      "bytes": 99677,
+      "sha256": "903e20d17c3746ee863ca7c3720a67560d763659cc483d5bc2a4ace185481b00"
+    },
+    {
+      "path": "data/reference/daily/development/UCI-fixed_A.csv.gz",
+      "bytes": 49349,
+      "sha256": "5539c09fdba69367230710be7550c70f59b3e22b31be04fb5a460097eed1f6e8"
+    },
+    {
+      "path": "data/reference/daily/development/UCI-fixed_B.csv.gz",
+      "bytes": 45545,
+      "sha256": "51bb9058b5e1c84cac7e68a0cc1b9a2972caec0916db86e9e4d950ea62d4a581"
+    },
+    {
+      "path": "data/reference/daily/development/UCI-fixed_original.csv.gz",
+      "bytes": 96566,
+      "sha256": "6331f95030773ce484bada2a7899e5506e64fdc8d6c778af40d55fb6ce5e72b7"
+    },
+    {
+      "path": "data/reference/memory_daily.csv.gz",
+      "bytes": 694828,
+      "sha256": "c825ba61da436dbbf21b379b781a241a9637ec5cfcc082174d2eebd7ecfed41e"
+    },
+    {
+      "path": "config/protocol.json",
+      "bytes": 10803,
+      "sha256": "1beaad82d736b388f69d857bed1d679c563e8c86d682de38787354faf9757984"
+    }
+  ],
+  "data_level": "processed daily curves and frozen daily losses, not provider raw files",
+  "redistribution_status": "team bundle; provider terms and code license require owner review before public release"
+}
