@@ -1,0 +1,28 @@
+ESTADO DEL PAQUETE — 2026-11-01
+
+Completado en esta etapa:
+ - Carpeta autónoma y entorno aislado nuevo con dependencias fijadas.
+ - Datos procesados y pérdidas diarias de referencia empaquetados, manifiesto SHA256.
+ - Implementación independiente de los modelos mínimos, sin imports de experiments/.
+ - Exportadores para tablas1–4 (CSV,HTML,LaTeX), paneles4A/4B, figuras1–2 (PNG,SVG).
+ - Ajuste completo de siete modelos en37 cortes y tres memorias en29 cortes.
+ - Comparación de pérdidas recalculadas con la referencia, no solo de tablas redondeadas.
+ - Bootstrap14d y sensibilidades7/28d desde pérdidas diarias.
+ - Comando de sensibilidad de escenarios sin reentrenamiento.
+
+La ejecución y sus cifras concretas se registran en VERIFICACION_ENTREGA.json, junto
+con verificaciones de portabilidad y concordancia realizadas antes de entregar.
+
+Pendientes para una entrega pública/editorial final:
+ - Revisión científica de la redacción de cada afirmación R1–R8 por el equipo.
+ - Resolver o declarar la diferencia de entradas entre QR y la capa de escala.
+ - Revisar disponibilidad práctica de los errores recientes al instante de emisión.
+ - Cerrar el contraste con literatura y la extensión respecto al congreso.
+ - Atribución/versiones/condiciones de redistribución de cada fuente y licencia de código.
+ - Integrar, si se exige, descarga e ingesta completamente portátil desde archivos brutos.
+ - Prueba en Windows/macOS y revisión final de tamaño/tipografía según revista elegida.
+
+La auditoría inicial previa era un inventario con comprobaciones numéricas, no una
+validación exhaustiva de datos brutos, hipótesis científicas, novedad o derechos.
+Este paquete amplía la verificación computacional y permite repetir el ajuste desde
+curvas procesadas; no transforma esos pendientes en comprobaciones ya realizadas.

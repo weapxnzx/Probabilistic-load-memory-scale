@@ -1,0 +1,248 @@
+ANTECEDENTE DE PLANIFICACIÓN (28 de octubre).
+Implementación realizada el1 de noviembre: ver ESTADO_VALIDACION.txt y VERIFICACION_ENTREGA.json.
+Las rutas de experiments/ describen las fuentes originales del autor; el runtime autónomo usa data/ y src/.
+
+PROTOCOLO DE VALIDACIÓN — ARTÍCULO MÍNIMO, ESCENARIO 4
+Versión 1.0 | 28 de octubre de 2026 | Etapa 1: evidencia, tablas y figuras
+
+1. CONTRIBUCIÓN QUE ORGANIZA EL ARTÍCULO
+
+Evaluar, con comparaciones temporales emparejadas, el aporte de conservar las curvas
+diaria y semanal completas, enriquecer el calendario del predictor y modelar una
+escala diaria de incertidumbre. Comprobar si los componentes aportan mejoras
+complementarias y delimitar su rendimiento frente a regresión cuantílica con ECC.
+
+“Complementarias” significa aportes adicionales observados en contrastes controlados.
+No significa interacción superaditiva, independencia estadística de mecanismos,
+superioridad universal, ni prioridad matemática o algorítmica demostrada.
+
+Este documento fija la selección editorial y sus verificaciones DESPUÉS de conocer
+los resultados. No es un prerregistro ni crea una nueva prueba independiente.
+Las cifras existentes son referencias para comprobar trazabilidad, no umbrales que
+deban reproducirse para aceptar una hipótesis. Un resultado adverso también se publica.
+
+2. ALCANCE Y MODELOS FIJADOS
+
+Bloque A: memoria, resultados de predictor_changes.
+ A12 = Original12: calendario5 + siete resúmenes/horas de ayer.
+ A29 = Lag1Full29: calendario5 + 24 horas de ayer.
+ A53 = Lag1Lag7Full53: calendario5 + 24 horas de ayer + 24 de t-7.
+ Comparaciones: A29/A12, A53/A29 y A53/A12. Todas usan las mismas fechas.
+ Este bloque aporta evidencia puntual en 29 cortes; no se atribuyen a él los ocho
+ periodos posteriores de route_search, donde no se ejecutaron A12 y A29.
+
+Bloque B: seis variantes probabilísticas, resultados de route_search.
+ M00 = Full53-Residual-G: calendario original en predictor, escala fija, Gaussian.
+ M10 = Calendar-Residual-G: calendario enriquecido en predictor, escala fija, Gaussian.
+ M01 = Scale-all-G: calendario original en predictor, escala condicional, Gaussian.
+ M11 = Calendar-Scale-G: calendario enriquecido en predictor, escala condicional, Gaussian.
+ MX  = Calendar-Scale-M: mismo predictor y escala que M11, distribución Mixed.
+ Q   = QR-Calendar-ECC: regresión cuantílica con calendario enriquecido y ECC.
+ H   = Full53-Load-G: ancla histórica adicional, solo para contextualizar la mejora total.
+ La comparación principal de mecanismo es M11/M10. Las seis variantes son el núcleo;
+ H no sustituye a M00 en la atribución ni al comparador externo Q.
+
+Precisiones de implementación que deben aparecer en método y Tabla 2:
+ - Full53 tiene exactamente 53 entradas. El código Calendar añade 17 columnas,
+   totalizando 70 columnas construidas; algunas codificaciones son redundantes.
+   Documentar las columnas, no llamarlo modelo final de exactamente 53 entradas.
+ - “Calendario original/enriquecido” en el factorial describe el PREDICTOR PUNTUAL.
+   La capa Scale-all ya recibe calendario enriquecido, discrepancia ayer/semana,
+   forma pronosticada y estadísticas de errores anteriores (7/28 días).
+ - Q comparte las entradas de M10/M11 para el predictor, pero su implementación
+   actual no incorpora explícitamente las estadísticas móviles de errores que usa
+   la escala. La equivalencia informativa es parcial y debe declararse así.
+ - El RMSE central de Ridge corresponde a la curva puntual base. La media de la
+   distribución calibrada puede ser distinta. QR usa su mediana como punto.
+
+3. RESULTADOS QUE SE INCLUIRÁN, INCLUSO CUANDO SEAN ADVERSOS
+
+R1. Aporte de la memoria completa — sección 4.1, Tabla 3.
+ RMSE y cambio relativo de A29/A12, A53/A29 y A53/A12 por corte y por serie.
+ Referencias históricas: A53 gana a A12 en28/29 cortes; la mediana POR CORTE de
+ reducción es aproximadamente9.00%. A53 gana a A29 en29/29, mediana3.93%.
+ Distinguir esas medianas por corte de la agregación balanceada por serie del bloque B.
+ Conservar AEMO-SA2019 y cualquier otro caso adverso. Verificar lambda por entrenamiento.
+
+R2. Aporte del calendario del predictor — sección 4.2, Tabla 4A.
+ Contraste M10/M00: CRPS, RMSE, VS y diferencia NLL/h.
+ Referencias balanceadas por serie: CRPS -8.44% desarrollo / -8.10% adicionales;
+ RMSE -11.15% / -12.95%; NLL +0.02484 / +0.00820 nats/h.
+ El deterioro de NLL es parte obligatoria del resultado. No afirmar mejora en todas
+ las métricas por incorporar calendario.
+
+R3. Aporte aislado de la escala — sección 4.2, Tabla 4A y Figura 2B.
+ Principal: M11/M10. Control: M01/M00.
+ CRPS M11/M10: -0.9548% / -2.3136%; mejora23/29 y7/8 cortes, respectivamente.
+ CRPS M01/M00: -1.4349% / -1.0805%.
+ Verificar igualdad del punto base y de su MSE en cada par; comparar NLL y VS también.
+ No confundir cambio de curva base con cambio de media de la distribución calibrada.
+
+R4. Resultado de la combinación — sección 4.2, Tabla 4A.
+ Mostrar M11/M00 como contraste de la combinación y M11/H como contexto histórico.
+ M11/H: CRPS -11.20% / -13.21%; RMSE -11.15% / -12.95%; VS -10.31% / -10.85%.
+ Esas cifras incluyen varios cambios; no son la ganancia aislada de la escala.
+ Calcular siempre el par directamente. No restar medianas de barras con otra referencia.
+
+R5. Utilidad residual de Mixed — sección 4.3, Tabla 4B.
+ Contraste MX/M11 manteniendo punto y escala comunes.
+ CRPS +0.0905% / +0.2205%; NLL -0.01058 / +0.00140 nats/h.
+ Mixed mejora NLL en desarrollo en este contraste, pero no conserva esa mejora
+ mediana en los periodos adicionales. Mostrar heterogeneidad, no prometer ventaja general.
+
+R6. Comparación externa — sección 4.3, Tabla 4B y Figura 2C.
+ Contraste M11/Q: CRPS +1.8894% / -2.4449%; VS -0.6902% / -9.3326%.
+ En adicionales, CRPS mejora4/8 cortes; ningún IC14d individual queda completamente
+ a favor de M11. No afirmar dominancia ni cambiar la métrica principal a VS.
+ NLL de Q es no aplicable, nunca cero ni densidad inventada.
+ Describir igualdad de entradas del predictor y diferencia de entradas de escala.
+ Si se desea afirmar igualdad COMPLETA de información, hace falta otro control QR
+ con las estadísticas históricas correspondientes. Su diseño se declarará antes de
+ ejecutarlo, como ampliación retrospectiva; no es requisito para la afirmación restringida.
+
+R7. Consistencia y límites temporales — sección 4.4, Figura 2 y suplemento S1.
+ Desagregar por fase, serie y corte. M11/H mejora CRPS8/8 periodos adicionales;
+ M11/M10 mejora7/8. Conservar los casos adversos de cada contraste.
+ Esos ocho periodos corresponden a siete series y dos familias de datos, no ocho
+ fuentes independientes. No extender la validación temporal de M11 a toda la cadena A12/A29.
+
+R8. Consistencia matemática mínima — método 2.2–2.3, suplemento S3.
+ Definir predictor, transformación ortogonal, distribución y Jacobiano de escala.
+ Comprobar ortogonalidad, positividad/normalización de densidad y log s por hora.
+ Explicar mezclas de escala como mecanismo compatible; no afirmar que se identificó
+ la única causa de las colas en datos reales ni presentar identidades clásicas como nuevas.
+
+4. TABLAS Y FIGURAS DEL CUERPO PRINCIPAL
+
+Tabla 1 — Datos y particiones, sección3.1.
+ Familia, serie, corte, unidades verificadas, fechas train/C_fit/C_risk/test, días
+ utilizables, exclusiones y fase. Tabla completa por corte enS1 si el formato no cabe.
+ C_risk sigue separado por compatibilidad con el protocolo existente; no se incorpora
+ a C_fit ni al entrenamiento en esta reducción editorial.
+
+Tabla 2 — Modelos y disponibilidad de entradas, sección3.2.
+ Panel memoria A12/A29/A53; panel probabilístico M00/M10/M01/M11/MX/Q y anclaH.
+ Columnas: memoria, calendario del punto, características de escala, familia, base,
+ ajuste temporal, referencia del contraste y disponibilidad de cada entrada.
+ El título no prometerá igualdad de información en capas donde no se ha establecido.
+
+Tabla 3 — Resultados de memoria, sección4.1.
+ Tres pares fijos; mediana balanceada por serie y mediana por corte etiquetadas,
+ series/cortes favorables y rango. Datos diarios e intervalos por corte enS1.
+
+Tabla 4 — Resultados probabilísticos, secciones4.2–4.3.
+ PanelA: M10/M00, M01/M00, M11/M10, M11/M00 y M11/H.
+ PanelB: MX/M11 y M11/Q.
+ Columnas separadas desarrollo/adicionales: cambio CRPS, RMSE base, VS, diferencia
+ NLL/h y conteos de series/cortes favorables. NLL paraQ=NA. Mostrar intervalos por
+ corte enFigura2/S1; no asignar un IC a la mediana agregada usando IC individuales.
+
+Figura 1 — Método y barrera temporal, sección2.
+ Entradas disponibles → Ridge → PCA residual → distribución de escala fija/variable.
+ Distinguir entrenamiento OOF, C_fit y test; mostrar t-1/t-7 y errores pasados.
+
+Figura 2 — Contrastes emparejados en los ocho periodos adicionales, sección4.4.
+ Tres paneles: A=M10/M00, B=M11/M10, C=M11/Q, todos en cambioCRPS porcentual.
+ Misma lista y orden de ocho periodos, referencia cero, IC95% por bloques14d.
+ No elegir periodos por la magnitud de ganancia. Desarrollo completo enS1.
+
+Suplemento S1: fechas, resultados diarios/por corte, pérdidas y resultados adversos.
+Suplemento S2: hiperparámetros, OOF, catálogo exacto de entradas y sensibilidad7/28d,
+ dos semillas/tamaños de escenarios. Suplemento S3: álgebra y verificaciones numéricas.
+
+5. PROTOCOLO DE VALIDACIÓN Y REGLAS DE REDACCIÓN
+
+V1 — Congelar y trazar.
+ Registrar hashes de fuentes, modelos declarados, mapas de comparaciones, selecciones
+ originales y ampliaciones. Preservar el estado de selección original y la corrección
+ numérica. Esta etapa no modifica experimentos originales ni selecciona más ganadores.
+ Salida: auditoría inicial y catálogo de fuentes. Estado: inventario, no validación total.
+
+V2 — Población, cronología y fechas comunes.
+ Comprobar29/8 cortes y unidades; no comprimir huecos en t-1/t-7.
+ Cada par debe usar los mismos días y objetivos. Verificar pertenencia a TEST:
+ los CSV *_metrics.csv actuales ya guardan solo prueba (evaluate omite C_risk).
+ Los NPZ *_reserve.npz contienen C_risk y test; requieren aplicar su máscara test.
+ Comprobar fechas train<C_fit<C_risk<test y disponibilidad real al terminar t-1.
+ Para errores móviles, verificar shift antes de rolling, incluidos huecos calendario.
+
+V3 — Entrenamiento y construcción de componentes.
+ Lambda, estandarización, escala y PCA se ajustan con datos permitidos; C_fit solo
+ calibra lo previsto. Auditar qué predicciones OOF se usaron en cada estudio.
+ predictor_changes y route_search tienen procedimientos OOF diferentes; mantener
+ separadas las tablas/protocolos y no fusionar sus pérdidas probabilísticas.
+ En pares de escala, el mismo punto base y U; al cambiar calendario, recalcular los
+ errores y U para ese predictor y describir ese cambio como parte de la capa residual.
+
+V4 — Recalcular resultados desde pérdidas diarias.
+ RMSE=sqrt(media MSE diario por hora), nunca promedio del RMSE diario.
+ CRPS/VS: cambio100*(media candidato/media referencia-1), menor es mejor.
+ NLL/h: diferencia media candidato-referencia en nats/h, sin porcentajes.
+ Restaurar unidades y Jacobiano de normalización. No comparar NLL absoluta entre
+ fuentes distintas ni promediar CRPS bruto de escalas heterogéneas.
+ Por fase: mediana de cambios dentro de cada serie, después mediana entre series.
+ Mantener visibles conteos por serie y por corte; distinguir los denominadores.
+ Concordancia con tablas agregadas: tolerancia relativa1e-9 y absoluta1e-10.
+ Diferencias mayores requieren diagnóstico/corrección trazada antes de escribir cifras.
+
+V5 — Incertidumbre y estabilidad numérica.
+ Bootstrap circular emparejado por bloques calendario14d,1000 réplicas, semilla42;
+ sensibilidades7/28d según artefactos disponibles. Intervalos95% descriptivos,
+ condicionados a modelos ya ajustados, sin reentrenamiento ni incertidumbre de selección.
+ No convertir múltiples IC individuales en una prueba global ni contar cortes como
+ independientes. No añadir significación global sin un análisis que la justifique.
+ Gaussian CRPS analítico; Mixed fair1024 escenarios/semilla42 y sensibilidad2048/123.
+ Usar evaluación corregida de ECC; preservar la auditoría previa de muestreo.
+ Si una diferencia cambia de signo o es del tamaño de la variación numérica, describir
+ evidencia débil/empate práctico sin inventar un umbral de equivalencia post hoc.
+
+V6 — Información y significado de las métricas.
+ Auditar columna por columna las entradas del punto y de la escala, con su fecha.
+ Q tiene el mismo diseño de entradas que el predictor Calendar, no las estadísticas
+ móviles explícitas de la capa de escala. Limitar la redacción en consecuencia.
+ QR aporta mediana, Ridge aporta punto de MSE; su RMSE no representa necesariamente
+ el mismo funcional. CRPS sigue siendo principal. Especificar la construcción de
+ extremos de cuantiles y ECC; no atribuir al método QR una limitación del cierre elegido.
+
+V7 — Decisión editorial por afirmación.
+ Para cadaR1–R8: localizar fuente, recalcular cifra, revisar denominador y fase,
+ comprobar intervalo y registrar afirmación permitida, adversidad y limitación.
+ No exigir resultados favorables para incluir una comparación fijada en este documento.
+ “Mejora observada” requiere diferencia emparejada negativa; “IC favorable” requiere
+ límite superior<0 para ese corte. No son criterios automáticos de publicabilidad.
+ “Complementariedad” requiere aportes adicionales en pares, sin afirmar sinergia.
+ Si la evidencia no sostiene una parte de la frase principal, reducir esa frase.
+
+V8 — Consistencia de tablas, figuras y texto.
+ Cada número debe proceder de la misma exportación auditada. Revisar signos, unidades,
+ denominadores, etiquetas y referencia de cada par; cero en los gráficos relativos.
+ No ocultar adversidades, confundir fases ni usar barras relativas para restar medianas.
+ Revisión visual en tamaños de publicación y tablas legibles; leyendas autosuficientes.
+
+6. CONDICIÓN PARA CERRAR LA PRIMERA ETAPA
+
+Entregar Tabla1–Tabla4, Figura1–Figura2, S1–S3 y matrizR1–R8 con trazabilidad.
+Cerrar incidencias de fechas, unidades, coincidencia de pérdidas y disponibilidad.
+Declarar límites del comparador y del carácter retrospectivo/secundario.
+Entonces escribir Resultados → Método/Diseño → Discusión → Introducción/Resumen.
+
+Corrección de precisión documental al revisar las rutas de generación: los CSV de
+métricas ya excluyen C_risk; la mezcla de particiones corresponde a los NPZ de reservas.
+
+Estado al crear este protocolo: cifras de referencia contrastadas con archivos actuales;
+inventario automático ejecutable adjunto. Las tablas/figuras finales y la auditoría
+completa V1–V8 son entregables de esta etapa, no se declaran terminados por crear el plan.
+
+7. FUENTES Y REPRODUCCIÓN DEL INVENTARIO
+
+Ruta base: /home/eliseo/Documents/CHATGPT/Electrica
+Memoria: experiments/predictor_changes/results/{point_summary.csv,*/point_daily.csv}.
+Probabilístico: experiments/route_search/{development,confirmation}_metrics.csv,
+ mechanism_summary.csv, paired_mechanisms.csv y results/{fase}/{corte}/*_metrics.csv.
+Congelación: selection.json, secondary_contrasts.json, matched_information_controls.json,
+ selection_integrity.json, verification.json y numerical_audit/, dentro de route_search.
+Procedimientos: predictor_changes/PROTOCOL.txt y route_search/{PROTOCOL.txt,README.txt}.
+
+Inventario reproducible (desde la raíz):
+ experiments/.venv/bin/python experiments/paper_minimo/etapa1/auditar_inventario.py
+Produce AUDITORIA_INICIAL.json. No entrena ni genera nuevas evaluaciones.

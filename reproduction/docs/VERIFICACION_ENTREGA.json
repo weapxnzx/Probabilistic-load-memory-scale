@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-01",
+  "scope": "computational reproduction from processed daily curves",
+  "refit_cases": 37,
+  "probabilistic_model_case_metric_checks": 999,
+  "memory_model_case_checks": 87,
+  "max_probabilistic_relative_daily_error": 5.960149706744363e-15,
+  "max_memory_relative_daily_error": 2.790204402647368e-16,
+  "table_agreement": {
+    "table1": true,
+    "table2": true,
+    "table3": true,
+    "table4": true
+  },
+  "report_links": {
+    "reference": 21,
+    "results": 22
+  },
+  "sensitivity_cases": 37,
+  "sensitivity_sign_changes": 28,
+  "independent_archived_summary_checks": 38,
+  "portable_copy_test": {
+    "passed": true,
+    "cwd_outside_workspace": true,
+    "original_experiments_not_copied": true,
+    "modified_asset_rejected": true,
+    "commands": [
+      {
+        "command": [
+          "verify"
+        ],
+        "stdout": "{\"passed\": true, \"cases\": 37, \"frozen_files\": 52}"
+      },
+      {
+        "command": [
+          "build",
+          "--source",
+          "reference"
+        ],
+        "stdout": "{\"source\": \"reference\", \"tables\": 4, \"figures\": 2, \"report\": \"/tmp/loadpaper_portable_pysfegzv/package/outputs/reference/report.html\"}"
+      },
+      {
+        "command": [
+          "fit",
+          "--case",
+          "UCI-fixed_A",
+          "--workers",
+          "1"
+        ],
+        "stdout": "{\"case\": \"UCI-fixed_A\", \"phase\": \"development\", \"seconds\": 7.3537983894348145, \"status\": \"refitted\"}"
+      },
+      {
+        "command": [
+          "compare"
+        ],
+        "stdout": "{\"rows\": 27, \"all_within_tolerance\": true}"
+      }
+    ]
+  },
+  "remaining": [
+    "Provider-raw-file ingestion is not integrated into portable runtime.",
+    "Data attribution/redistribution terms and code license need author review before public release.",
+    "Windows/macOS not executed; journal layout and scientific claim review remain.",
+    "QR equivalence is limited to point-model inputs; scale layer has additional explicit inputs."
+  ]
+}
