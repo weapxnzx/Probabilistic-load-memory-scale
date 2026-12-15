@@ -1,0 +1,27 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+
+# Generated experiment & report outputs
+reproduction/results/
+reproduction/outputs/
+
+# LaTeX build artifacts
+manuscript/*.aux
+manuscript/*.log
+manuscript/*.out
+manuscript/*.fls
+manuscript/*.fdb_latexmk
+manuscript/*.synctex.gz
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.toc
+
+# Release archives & OS junk
+*.zip
+.DS_Store
+Thumbs.db

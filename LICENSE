@@ -1,6 +1,7 @@
 MIT License
 
-Copyright (c) 2026 Jusset Zaid Soto Islas
+Copyright (c) 2026 Eliseo Sarmiento, David Zaleta, Zaid Soto, Hugo Hernández,
+Leonardo Rivera, Alin Carsteanu
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +20,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+Note on third-party datasets:
+This license applies to the original source code and scripts in this repository.
+Processed load curves under `reproduction/data/processed/` are derived from
+third-party public archives (OPSD, AEMO, NESO, GEFCom2014, UCI) and remain
+subject to their respective upstream licenses and attribution terms.
