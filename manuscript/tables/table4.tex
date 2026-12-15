@@ -1,0 +1,33 @@
+\begin{table}[htbp]\centering\small
+\caption{Paired probabilistic comparisons. Changes are medians within series followed by the median across series.}
+\label{tab:probabilistic}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{llrrrrccc}\toprule
+Phase & Cand./ref. & \shortstack{$\Delta$CRPS\\(\%)} & \shortstack{$\Delta$NLL\\(nats/h)} & \shortstack{$\Delta$RMSE\\(\%)} & \shortstack{$\Delta$VS\\(\%)} & \shortstack{Series\\$<$0} & \shortstack{Cuts\\$<$0} & \shortstack{Cuts\\CI$<$0}\\\midrule
+\multicolumn{9}{l}{\textit{A. Calendar, scale and internal references}}\\
+D & M10/M00 & -8.44 & +0.0248 & -11.15 & -9.10 & 8/10 & 25/29 & 15/29\\
+A & M10/M00 & -8.10 & +0.0082 & -12.95 & -8.11 & 6/7 & 7/8 & 6/8\\
+\addlinespace[2pt]
+D & M01/M00 & -1.43 & -0.0022 & +0.00 & -1.23 & 10/10 & 24/29 & 18/29\\
+A & M01/M00 & -1.08 & -0.0212 & +0.00 & -0.53 & 5/7 & 6/8 & 5/8\\
+\addlinespace[2pt]
+D & M11/M10 & -0.95 & -0.0048 & +0.00 & -0.65 & 9/10 & 23/29 & 16/29\\
+A & M11/M10 & -2.31 & -0.0301 & +0.00 & -0.91 & 6/7 & 7/8 & 7/8\\
+\addlinespace[2pt]
+D & M11/M00 & -9.11 & +0.0130 & -11.15 & -9.54 & 8/10 & 23/29 & 17/29\\
+A & M11/M00 & -11.31 & -0.0116 & -12.95 & -10.31 & 7/7 & 8/8 & 6/8\\
+\addlinespace[2pt]
+D & M11/H & -11.20 & -0.0726 & -11.15 & -10.31 & 9/10 & 25/29 & 19/29\\
+A & M11/H & -13.21 & -0.1139 & -12.95 & -10.85 & 7/7 & 8/8 & 7/8\\
+\addlinespace[2pt]
+\multicolumn{9}{l}{\textit{B. Mixed family selection and QR-ECC}}\\
+D & MX/M11 & +0.09 & -0.0106 & +0.00 & -0.03 & 3/10 & 11/29 & 5/29\\
+A & MX/M11 & +0.22 & +0.0014 & +0.00 & -0.13 & 3/7 & 4/8 & 3/8\\
+\addlinespace[2pt]
+D & M11/Q & +1.89 & -- & -0.65 & -0.69 & 4/10 & 10/29 & 5/29\\
+A & M11/Q & -2.44 & -- & +0.46 & -9.33 & 4/7 & 4/8 & 0/8\\
+\addlinespace[2pt]
+\bottomrule\end{tabular}
+\begin{minipage}{\linewidth}\footnotesize
+D: development; A: additional periods. Negative values favor the candidate. NLL is the joint daily log score divided by 24; it is not defined for Q. Counts refer to CRPS. CI$<$0 means an entire conditional 95\% interval below zero (14-day calendar blocks, 1,000 replicates). Intervals do not incorporate model-selection or refitting uncertainty; cut counts are not independent replications.
+\end{minipage}\end{table}
