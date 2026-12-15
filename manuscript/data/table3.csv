@@ -1,0 +1,4 @@
+reference,candidate,median_by_cut_percent,source_balanced_median_percent,series,series_improved,cuts,cuts_improved
+Original12,Lag1Full29,-3.7582123621541452,-2.1184539383004077,10,8,29,23
+Lag1Full29,Lag1Lag7Full53,-3.9254099435356182,-4.275328997817962,10,10,29,29
+Original12,Lag1Lag7Full53,-8.99811213157432,-7.816693790371826,10,9,29,28
